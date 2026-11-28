@@ -1,0 +1,137 @@
+table,car_id,car,field,rom_address,raw_u32,struct_offset,description,status
+character_cars (0x080A4B68),0,AE86,brake,0x080A4B68,1250,+0x80/+0x84,Brake durability (max / current). HUD BRAKE% = current / max.,Confirmed
+character_cars (0x080A4B68),0,AE86,tire,0x080A4B6C,1150,+0x78/+0x7C,Tire durability (max / current). HUD TIRE% = current / max.,Confirmed
+character_cars (0x080A4B68),0,AE86,power,0x080A4B70,1213,+0x50,Power = horsepower x 5.776. Matches the max output shown on the custom screen.,Confirmed
+character_cars (0x080A4B68),0,AE86,p60_traction,0x080A4B74,1000,+0x60,Drivetrain / traction. High on 4WD; raised by the clutch and LSD. Used in the acceleration rating.,Confirmed (use) / Speculative (meaning)
+character_cars (0x080A4B68),0,AE86,p64_handling,0x080A4B78,1080,+0x64,"Suspension. Raised by suspension parts, lowered by engine parts. Used in the cornering rating.",Confirmed (use) / Speculative (meaning)
+character_cars (0x080A4B68),0,AE86,p5C_balance,0x080A4B7C,1200,+0x5C,Lightness / balance. High on light cars. Used in all three ratings.,Confirmed (use) / Speculative (meaning)
+character_cars (0x080A4B68),0,AE86,spirit,0x080A4B80,35000,+0x70/+0x74,Max spirit. Character cars only; story cars use 10000 + 200 x level.,Confirmed
+character_cars (0x080A4B68),0,AE86,rec7,0x080A4B84,0,+0x20,0 for all cars. Copied to runner struct +0x20 (player level).,Confirmed
+character_cars (0x080A4B68),1,S13,brake,0x080A4B88,1000,+0x80/+0x84,Brake durability (max / current). HUD BRAKE% = current / max.,Confirmed
+character_cars (0x080A4B68),1,S13,tire,0x080A4B8C,900,+0x78/+0x7C,Tire durability (max / current). HUD TIRE% = current / max.,Confirmed
+character_cars (0x080A4B68),1,S13,power,0x080A4B90,1242,+0x50,Power = horsepower x 5.776. Matches the max output shown on the custom screen.,Confirmed
+character_cars (0x080A4B68),1,S13,p60_traction,0x080A4B94,1000,+0x60,Drivetrain / traction. High on 4WD; raised by the clutch and LSD. Used in the acceleration rating.,Confirmed (use) / Speculative (meaning)
+character_cars (0x080A4B68),1,S13,p64_handling,0x080A4B98,960,+0x64,"Suspension. Raised by suspension parts, lowered by engine parts. Used in the cornering rating.",Confirmed (use) / Speculative (meaning)
+character_cars (0x080A4B68),1,S13,p5C_balance,0x080A4B9C,1000,+0x5C,Lightness / balance. High on light cars. Used in all three ratings.,Confirmed (use) / Speculative (meaning)
+character_cars (0x080A4B68),1,S13,spirit,0x080A4BA0,12000,+0x70/+0x74,Max spirit. Character cars only; story cars use 10000 + 200 x level.,Confirmed
+character_cars (0x080A4B68),1,S13,rec7,0x080A4BA4,0,+0x20,0 for all cars. Copied to runner struct +0x20 (player level).,Confirmed
+character_cars (0x080A4B68),2,BNR32,brake,0x080A4BA8,1000,+0x80/+0x84,Brake durability (max / current). HUD BRAKE% = current / max.,Confirmed
+character_cars (0x080A4B68),2,BNR32,tire,0x080A4BAC,950,+0x78/+0x7C,Tire durability (max / current). HUD TIRE% = current / max.,Confirmed
+character_cars (0x080A4B68),2,BNR32,power,0x080A4BB0,2196,+0x50,Power = horsepower x 5.776. Matches the max output shown on the custom screen.,Confirmed
+character_cars (0x080A4B68),2,BNR32,p60_traction,0x080A4BB4,1300,+0x60,Drivetrain / traction. High on 4WD; raised by the clutch and LSD. Used in the acceleration rating.,Confirmed (use) / Speculative (meaning)
+character_cars (0x080A4B68),2,BNR32,p64_handling,0x080A4BB8,920,+0x64,"Suspension. Raised by suspension parts, lowered by engine parts. Used in the cornering rating.",Confirmed (use) / Speculative (meaning)
+character_cars (0x080A4B68),2,BNR32,p5C_balance,0x080A4BBC,900,+0x5C,Lightness / balance. High on light cars. Used in all three ratings.,Confirmed (use) / Speculative (meaning)
+character_cars (0x080A4B68),2,BNR32,spirit,0x080A4BC0,18000,+0x70/+0x74,Max spirit. Character cars only; story cars use 10000 + 200 x level.,Confirmed
+character_cars (0x080A4B68),2,BNR32,rec7,0x080A4BC4,0,+0x20,0 for all cars. Copied to runner struct +0x20 (player level).,Confirmed
+character_cars (0x080A4B68),3,EVOIII,brake,0x080A4BC8,1100,+0x80/+0x84,Brake durability (max / current). HUD BRAKE% = current / max.,Confirmed
+character_cars (0x080A4B68),3,EVOIII,tire,0x080A4BCC,1000,+0x78/+0x7C,Tire durability (max / current). HUD TIRE% = current / max.,Confirmed
+character_cars (0x080A4B68),3,EVOIII,power,0x080A4BD0,1791,+0x50,Power = horsepower x 5.776. Matches the max output shown on the custom screen.,Confirmed
+character_cars (0x080A4B68),3,EVOIII,p60_traction,0x080A4BD4,1300,+0x60,Drivetrain / traction. High on 4WD; raised by the clutch and LSD. Used in the acceleration rating.,Confirmed (use) / Speculative (meaning)
+character_cars (0x080A4B68),3,EVOIII,p64_handling,0x080A4BD8,1000,+0x64,"Suspension. Raised by suspension parts, lowered by engine parts. Used in the cornering rating.",Confirmed (use) / Speculative (meaning)
+character_cars (0x080A4B68),3,EVOIII,p5C_balance,0x080A4BDC,1014,+0x5C,Lightness / balance. High on light cars. Used in all three ratings.,Confirmed (use) / Speculative (meaning)
+character_cars (0x080A4B68),3,EVOIII,spirit,0x080A4BE0,33000,+0x70/+0x74,Max spirit. Character cars only; story cars use 10000 + 200 x level.,Confirmed
+character_cars (0x080A4B68),3,EVOIII,rec7,0x080A4BE4,0,+0x20,0 for all cars. Copied to runner struct +0x20 (player level).,Confirmed
+character_cars (0x080A4B68),4,FD3S,brake,0x080A4BE8,1100,+0x80/+0x84,Brake durability (max / current). HUD BRAKE% = current / max.,Confirmed
+character_cars (0x080A4B68),4,FD3S,tire,0x080A4BEC,1050,+0x78/+0x7C,Tire durability (max / current). HUD TIRE% = current / max.,Confirmed
+character_cars (0x080A4B68),4,FD3S,power,0x080A4BF0,2023,+0x50,Power = horsepower x 5.776. Matches the max output shown on the custom screen.,Confirmed
+character_cars (0x080A4B68),4,FD3S,p60_traction,0x080A4BF4,1000,+0x60,Drivetrain / traction. High on 4WD; raised by the clutch and LSD. Used in the acceleration rating.,Confirmed (use) / Speculative (meaning)
+character_cars (0x080A4B68),4,FD3S,p64_handling,0x080A4BF8,1040,+0x64,"Suspension. Raised by suspension parts, lowered by engine parts. Used in the cornering rating.",Confirmed (use) / Speculative (meaning)
+character_cars (0x080A4B68),4,FD3S,p5C_balance,0x080A4BFC,1021,+0x5C,Lightness / balance. High on light cars. Used in all three ratings.,Confirmed (use) / Speculative (meaning)
+character_cars (0x080A4B68),4,FD3S,spirit,0x080A4C00,31000,+0x70/+0x74,Max spirit. Character cars only; story cars use 10000 + 200 x level.,Confirmed
+character_cars (0x080A4B68),4,FD3S,rec7,0x080A4C04,0,+0x20,0 for all cars. Copied to runner struct +0x20 (player level).,Confirmed
+character_cars (0x080A4B68),5,FC3S,brake,0x080A4C08,1100,+0x80/+0x84,Brake durability (max / current). HUD BRAKE% = current / max.,Confirmed
+character_cars (0x080A4B68),5,FC3S,tire,0x080A4C0C,1050,+0x78/+0x7C,Tire durability (max / current). HUD TIRE% = current / max.,Confirmed
+character_cars (0x080A4B68),5,FC3S,power,0x080A4C10,1965,+0x50,Power = horsepower x 5.776. Matches the max output shown on the custom screen.,Confirmed
+character_cars (0x080A4B68),5,FC3S,p60_traction,0x080A4C14,1000,+0x60,Drivetrain / traction. High on 4WD; raised by the clutch and LSD. Used in the acceleration rating.,Confirmed (use) / Speculative (meaning)
+character_cars (0x080A4B68),5,FC3S,p64_handling,0x080A4C18,1050,+0x64,"Suspension. Raised by suspension parts, lowered by engine parts. Used in the cornering rating.",Confirmed (use) / Speculative (meaning)
+character_cars (0x080A4B68),5,FC3S,p5C_balance,0x080A4C1C,1021,+0x5C,Lightness / balance. High on light cars. Used in all three ratings.,Confirmed (use) / Speculative (meaning)
+character_cars (0x080A4B68),5,FC3S,spirit,0x080A4C20,35000,+0x70/+0x74,Max spirit. Character cars only; story cars use 10000 + 200 x level.,Confirmed
+character_cars (0x080A4B68),5,FC3S,rec7,0x080A4C24,0,+0x20,0 for all cars. Copied to runner struct +0x20 (player level).,Confirmed
+character_cars (0x080A4B68),6,SILEIGHTY,brake,0x080A4C28,1050,+0x80/+0x84,Brake durability (max / current). HUD BRAKE% = current / max.,Confirmed
+character_cars (0x080A4B68),6,SILEIGHTY,tire,0x080A4C2C,1020,+0x78/+0x7C,Tire durability (max / current). HUD TIRE% = current / max.,Confirmed
+character_cars (0x080A4B68),6,SILEIGHTY,power,0x080A4C30,1329,+0x50,Power = horsepower x 5.776. Matches the max output shown on the custom screen.,Confirmed
+character_cars (0x080A4B68),6,SILEIGHTY,p60_traction,0x080A4C34,1000,+0x60,Drivetrain / traction. High on 4WD; raised by the clutch and LSD. Used in the acceleration rating.,Confirmed (use) / Speculative (meaning)
+character_cars (0x080A4B68),6,SILEIGHTY,p64_handling,0x080A4C38,1020,+0x64,"Suspension. Raised by suspension parts, lowered by engine parts. Used in the cornering rating.",Confirmed (use) / Speculative (meaning)
+character_cars (0x080A4B68),6,SILEIGHTY,p5C_balance,0x080A4C3C,1035,+0x5C,Lightness / balance. High on light cars. Used in all three ratings.,Confirmed (use) / Speculative (meaning)
+character_cars (0x080A4B68),6,SILEIGHTY,spirit,0x080A4C40,22000,+0x70/+0x74,Max spirit. Character cars only; story cars use 10000 + 200 x level.,Confirmed
+character_cars (0x080A4B68),6,SILEIGHTY,rec7,0x080A4C44,0,+0x20,0 for all cars. Copied to runner struct +0x20 (player level).,Confirmed
+character_cars (0x080A4B68),7,EG-6,brake,0x080A4C48,1200,+0x80/+0x84,Brake durability (max / current). HUD BRAKE% = current / max.,Confirmed
+character_cars (0x080A4B68),7,EG-6,tire,0x080A4C4C,1000,+0x78/+0x7C,Tire durability (max / current). HUD TIRE% = current / max.,Confirmed
+character_cars (0x080A4B68),7,EG-6,power,0x080A4C50,1069,+0x50,Power = horsepower x 5.776. Matches the max output shown on the custom screen.,Confirmed
+character_cars (0x080A4B68),7,EG-6,p60_traction,0x080A4C54,1000,+0x60,Drivetrain / traction. High on 4WD; raised by the clutch and LSD. Used in the acceleration rating.,Confirmed (use) / Speculative (meaning)
+character_cars (0x080A4B68),7,EG-6,p64_handling,0x080A4C58,1010,+0x64,"Suspension. Raised by suspension parts, lowered by engine parts. Used in the cornering rating.",Confirmed (use) / Speculative (meaning)
+character_cars (0x080A4B68),7,EG-6,p5C_balance,0x080A4C5C,1108,+0x5C,Lightness / balance. High on light cars. Used in all three ratings.,Confirmed (use) / Speculative (meaning)
+character_cars (0x080A4B68),7,EG-6,spirit,0x080A4C60,25000,+0x70/+0x74,Max spirit. Character cars only; story cars use 10000 + 200 x level.,Confirmed
+character_cars (0x080A4B68),7,EG-6,rec7,0x080A4C64,0,+0x20,0 for all cars. Copied to runner struct +0x20 (player level).,Confirmed
+character_cars (0x080A4B68),8,AE86 (Bunta Fujiwara),brake,0x080A4C68,1450,+0x80/+0x84,Brake durability (max / current). HUD BRAKE% = current / max.,Confirmed
+character_cars (0x080A4B68),8,AE86 (Bunta Fujiwara),tire,0x080A4C6C,1350,+0x78/+0x7C,Tire durability (max / current). HUD TIRE% = current / max.,Confirmed
+character_cars (0x080A4B68),8,AE86 (Bunta Fujiwara),power,0x080A4C70,1213,+0x50,Power = horsepower x 5.776. Matches the max output shown on the custom screen.,Confirmed
+character_cars (0x080A4B68),8,AE86 (Bunta Fujiwara),p60_traction,0x080A4C74,1000,+0x60,Drivetrain / traction. High on 4WD; raised by the clutch and LSD. Used in the acceleration rating.,Confirmed (use) / Speculative (meaning)
+character_cars (0x080A4B68),8,AE86 (Bunta Fujiwara),p64_handling,0x080A4C78,1300,+0x64,"Suspension. Raised by suspension parts, lowered by engine parts. Used in the cornering rating.",Confirmed (use) / Speculative (meaning)
+character_cars (0x080A4B68),8,AE86 (Bunta Fujiwara),p5C_balance,0x080A4C7C,1300,+0x5C,Lightness / balance. High on light cars. Used in all three ratings.,Confirmed (use) / Speculative (meaning)
+character_cars (0x080A4B68),8,AE86 (Bunta Fujiwara),spirit,0x080A4C80,40000,+0x70/+0x74,Max spirit. Character cars only; story cars use 10000 + 200 x level.,Confirmed
+character_cars (0x080A4B68),8,AE86 (Bunta Fujiwara),rec7,0x080A4C84,0,+0x20,0 for all cars. Copied to runner struct +0x20 (player level).,Confirmed
+story_base (0x080A4E8C),0,AE86,brake,0x080A4E8C,850,+0x80/+0x84,Brake durability (max / current). HUD BRAKE% = current / max.,Confirmed
+story_base (0x080A4E8C),0,AE86,tire,0x080A4E90,750,+0x78/+0x7C,Tire durability (max / current). HUD TIRE% = current / max.,Confirmed
+story_base (0x080A4E8C),0,AE86,power,0x080A4E94,750,+0x50,Power = horsepower x 5.776. Matches the max output shown on the custom screen.,Confirmed
+story_base (0x080A4E8C),0,AE86,p60_traction,0x080A4E98,800,+0x60,Drivetrain / traction. High on 4WD; raised by the clutch and LSD. Used in the acceleration rating.,Confirmed (use) / Speculative (meaning)
+story_base (0x080A4E8C),0,AE86,p64_handling,0x080A4E9C,810,+0x64,"Suspension. Raised by suspension parts, lowered by engine parts. Used in the cornering rating.",Confirmed (use) / Speculative (meaning)
+story_base (0x080A4E8C),0,AE86,p5C_balance,0x080A4EA0,980,+0x5C,Lightness / balance. High on light cars. Used in all three ratings.,Confirmed (use) / Speculative (meaning)
+story_base (0x080A4E8C),0,AE86,spirit,0x080A4EA4,0,+0x70/+0x74,Not used. Story cars compute max spirit as 10000 + 200 x level.,Confirmed
+story_base (0x080A4E8C),0,AE86,rec7,0x080A4EA8,0,+0x20,Not used (0 for all cars).,Confirmed
+story_base (0x080A4E8C),1,S13,brake,0x080A4EAC,810,+0x80/+0x84,Brake durability (max / current). HUD BRAKE% = current / max.,Confirmed
+story_base (0x080A4E8C),1,S13,tire,0x080A4EB0,650,+0x78/+0x7C,Tire durability (max / current). HUD TIRE% = current / max.,Confirmed
+story_base (0x080A4E8C),1,S13,power,0x080A4EB4,1040,+0x50,Power = horsepower x 5.776. Matches the max output shown on the custom screen.,Confirmed
+story_base (0x080A4E8C),1,S13,p60_traction,0x080A4EB8,800,+0x60,Drivetrain / traction. High on 4WD; raised by the clutch and LSD. Used in the acceleration rating.,Confirmed (use) / Speculative (meaning)
+story_base (0x080A4E8C),1,S13,p64_handling,0x080A4EBC,790,+0x64,"Suspension. Raised by suspension parts, lowered by engine parts. Used in the cornering rating.",Confirmed (use) / Speculative (meaning)
+story_base (0x080A4E8C),1,S13,p5C_balance,0x080A4EC0,695,+0x5C,Lightness / balance. High on light cars. Used in all three ratings.,Confirmed (use) / Speculative (meaning)
+story_base (0x080A4E8C),1,S13,spirit,0x080A4EC4,0,+0x70/+0x74,Not used. Story cars compute max spirit as 10000 + 200 x level.,Confirmed
+story_base (0x080A4E8C),1,S13,rec7,0x080A4EC8,0,+0x20,Not used (0 for all cars).,Confirmed
+story_base (0x080A4E8C),2,BNR32,brake,0x080A4ECC,710,+0x80/+0x84,Brake durability (max / current). HUD BRAKE% = current / max.,Confirmed
+story_base (0x080A4E8C),2,BNR32,tire,0x080A4ED0,600,+0x78/+0x7C,Tire durability (max / current). HUD TIRE% = current / max.,Confirmed
+story_base (0x080A4E8C),2,BNR32,power,0x080A4ED4,1618,+0x50,Power = horsepower x 5.776. Matches the max output shown on the custom screen.,Confirmed
+story_base (0x080A4E8C),2,BNR32,p60_traction,0x080A4ED8,900,+0x60,Drivetrain / traction. High on 4WD; raised by the clutch and LSD. Used in the acceleration rating.,Confirmed (use) / Speculative (meaning)
+story_base (0x080A4E8C),2,BNR32,p64_handling,0x080A4EDC,750,+0x64,"Suspension. Raised by suspension parts, lowered by engine parts. Used in the cornering rating.",Confirmed (use) / Speculative (meaning)
+story_base (0x080A4E8C),2,BNR32,p5C_balance,0x080A4EE0,630,+0x5C,Lightness / balance. High on light cars. Used in all three ratings.,Confirmed (use) / Speculative (meaning)
+story_base (0x080A4E8C),2,BNR32,spirit,0x080A4EE4,0,+0x70/+0x74,Not used. Story cars compute max spirit as 10000 + 200 x level.,Confirmed
+story_base (0x080A4E8C),2,BNR32,rec7,0x080A4EE8,0,+0x20,Not used (0 for all cars).,Confirmed
+story_base (0x080A4E8C),3,EVOIII,brake,0x080A4EEC,810,+0x80/+0x84,Brake durability (max / current). HUD BRAKE% = current / max.,Confirmed
+story_base (0x080A4E8C),3,EVOIII,tire,0x080A4EF0,700,+0x78/+0x7C,Tire durability (max / current). HUD TIRE% = current / max.,Confirmed
+story_base (0x080A4E8C),3,EVOIII,power,0x080A4EF4,1560,+0x50,Power = horsepower x 5.776. Matches the max output shown on the custom screen.,Confirmed
+story_base (0x080A4E8C),3,EVOIII,p60_traction,0x080A4EF8,800,+0x60,Drivetrain / traction. High on 4WD; raised by the clutch and LSD. Used in the acceleration rating.,Confirmed (use) / Speculative (meaning)
+story_base (0x080A4E8C),3,EVOIII,p64_handling,0x080A4EFC,830,+0x64,"Suspension. Raised by suspension parts, lowered by engine parts. Used in the cornering rating.",Confirmed (use) / Speculative (meaning)
+story_base (0x080A4E8C),3,EVOIII,p5C_balance,0x080A4F00,820,+0x5C,Lightness / balance. High on light cars. Used in all three ratings.,Confirmed (use) / Speculative (meaning)
+story_base (0x080A4E8C),3,EVOIII,spirit,0x080A4F04,0,+0x70/+0x74,Not used. Story cars compute max spirit as 10000 + 200 x level.,Confirmed
+story_base (0x080A4E8C),3,EVOIII,rec7,0x080A4F08,0,+0x20,Not used (0 for all cars).,Confirmed
+story_base (0x080A4E8C),4,FD3S,brake,0x080A4F0C,830,+0x80/+0x84,Brake durability (max / current). HUD BRAKE% = current / max.,Confirmed
+story_base (0x080A4E8C),4,FD3S,tire,0x080A4F10,800,+0x78/+0x7C,Tire durability (max / current). HUD TIRE% = current / max.,Confirmed
+story_base (0x080A4E8C),4,FD3S,power,0x080A4F14,1530,+0x50,Power = horsepower x 5.776. Matches the max output shown on the custom screen.,Confirmed
+story_base (0x080A4E8C),4,FD3S,p60_traction,0x080A4F18,800,+0x60,Drivetrain / traction. High on 4WD; raised by the clutch and LSD. Used in the acceleration rating.,Confirmed (use) / Speculative (meaning)
+story_base (0x080A4E8C),4,FD3S,p64_handling,0x080A4F1C,870,+0x64,"Suspension. Raised by suspension parts, lowered by engine parts. Used in the cornering rating.",Confirmed (use) / Speculative (meaning)
+story_base (0x080A4E8C),4,FD3S,p5C_balance,0x080A4F20,880,+0x5C,Lightness / balance. High on light cars. Used in all three ratings.,Confirmed (use) / Speculative (meaning)
+story_base (0x080A4E8C),4,FD3S,spirit,0x080A4F24,0,+0x70/+0x74,Not used. Story cars compute max spirit as 10000 + 200 x level.,Confirmed
+story_base (0x080A4E8C),4,FD3S,rec7,0x080A4F28,0,+0x20,Not used (0 for all cars).,Confirmed
+story_base (0x080A4E8C),5,FC3S,brake,0x080A4F2C,835,+0x80/+0x84,Brake durability (max / current). HUD BRAKE% = current / max.,Confirmed
+story_base (0x080A4E8C),5,FC3S,tire,0x080A4F30,850,+0x78/+0x7C,Tire durability (max / current). HUD TIRE% = current / max.,Confirmed
+story_base (0x080A4E8C),5,FC3S,power,0x080A4F34,1213,+0x50,Power = horsepower x 5.776. Matches the max output shown on the custom screen.,Confirmed
+story_base (0x080A4E8C),5,FC3S,p60_traction,0x080A4F38,800,+0x60,Drivetrain / traction. High on 4WD; raised by the clutch and LSD. Used in the acceleration rating.,Confirmed (use) / Speculative (meaning)
+story_base (0x080A4E8C),5,FC3S,p64_handling,0x080A4F3C,870,+0x64,"Suspension. Raised by suspension parts, lowered by engine parts. Used in the cornering rating.",Confirmed (use) / Speculative (meaning)
+story_base (0x080A4E8C),5,FC3S,p5C_balance,0x080A4F40,930,+0x5C,Lightness / balance. High on light cars. Used in all three ratings.,Confirmed (use) / Speculative (meaning)
+story_base (0x080A4E8C),5,FC3S,spirit,0x080A4F44,0,+0x70/+0x74,Not used. Story cars compute max spirit as 10000 + 200 x level.,Confirmed
+story_base (0x080A4E8C),5,FC3S,rec7,0x080A4F48,0,+0x20,Not used (0 for all cars).,Confirmed
+story_base (0x080A4E8C),6,SILEIGHTY,brake,0x080A4F4C,780,+0x80/+0x84,Brake durability (max / current). HUD BRAKE% = current / max.,Confirmed
+story_base (0x080A4E8C),6,SILEIGHTY,tire,0x080A4F50,800,+0x78/+0x7C,Tire durability (max / current). HUD TIRE% = current / max.,Confirmed
+story_base (0x080A4E8C),6,SILEIGHTY,power,0x080A4F54,1184,+0x50,Power = horsepower x 5.776. Matches the max output shown on the custom screen.,Confirmed
+story_base (0x080A4E8C),6,SILEIGHTY,p60_traction,0x080A4F58,800,+0x60,Drivetrain / traction. High on 4WD; raised by the clutch and LSD. Used in the acceleration rating.,Confirmed (use) / Speculative (meaning)
+story_base (0x080A4E8C),6,SILEIGHTY,p64_handling,0x080A4F5C,830,+0x64,"Suspension. Raised by suspension parts, lowered by engine parts. Used in the cornering rating.",Confirmed (use) / Speculative (meaning)
+story_base (0x080A4E8C),6,SILEIGHTY,p5C_balance,0x080A4F60,780,+0x5C,Lightness / balance. High on light cars. Used in all three ratings.,Confirmed (use) / Speculative (meaning)
+story_base (0x080A4E8C),6,SILEIGHTY,spirit,0x080A4F64,0,+0x70/+0x74,Not used. Story cars compute max spirit as 10000 + 200 x level.,Confirmed
+story_base (0x080A4E8C),6,SILEIGHTY,rec7,0x080A4F68,0,+0x20,Not used (0 for all cars).,Confirmed
+story_base (0x080A4E8C),7,EG-6,brake,0x080A4F6C,830,+0x80/+0x84,Brake durability (max / current). HUD BRAKE% = current / max.,Confirmed
+story_base (0x080A4E8C),7,EG-6,tire,0x080A4F70,650,+0x78/+0x7C,Tire durability (max / current). HUD TIRE% = current / max.,Confirmed
+story_base (0x080A4E8C),7,EG-6,power,0x080A4F74,982,+0x50,Power = horsepower x 5.776. Matches the max output shown on the custom screen.,Confirmed
+story_base (0x080A4E8C),7,EG-6,p60_traction,0x080A4F78,800,+0x60,Drivetrain / traction. High on 4WD; raised by the clutch and LSD. Used in the acceleration rating.,Confirmed (use) / Speculative (meaning)
+story_base (0x080A4E8C),7,EG-6,p64_handling,0x080A4F7C,840,+0x64,"Suspension. Raised by suspension parts, lowered by engine parts. Used in the cornering rating.",Confirmed (use) / Speculative (meaning)
+story_base (0x080A4E8C),7,EG-6,p5C_balance,0x080A4F80,960,+0x5C,Lightness / balance. High on light cars. Used in all three ratings.,Confirmed (use) / Speculative (meaning)
+story_base (0x080A4E8C),7,EG-6,spirit,0x080A4F84,0,+0x70/+0x74,Not used. Story cars compute max spirit as 10000 + 200 x level.,Confirmed
+story_base (0x080A4E8C),7,EG-6,rec7,0x080A4F88,0,+0x20,Not used (0 for all cars).,Confirmed

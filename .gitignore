@@ -1,0 +1,22 @@
+# Game data: never commit ROMs, saves or save states
+*.gba
+*.GBA
+*.sav
+*.ss[0-9]
+*.sgm
+*.state
+
+# Local work folders
+work/
+ext/
+dist/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store
