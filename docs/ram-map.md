@@ -54,16 +54,16 @@ Everything is Confirmed unless noted otherwise.
 | 0x030040A0–0x0300449F | OAM buffer (1 KB; copied to OAM by DMA at 0x08026DA8) | Confirmed |
 | 0x030044A0–0x0300521F | Variables (story, car, parts and more; tables below) | Confirmed |
 | 0x03005220–0x03005B2F | Tracks of the music players (10, 8, 10 and 1 tracks × 0x50; player table 0x08648B08) | Confirmed |
-| 0x03005B30–0x03005F2F | Copy of the sound driver's main routine (SoundMain; 1 KB; 0x0863BFE2) | Confirmed |
+| 0x03005B30–0x03005F2F | Copy of the sound driver's main routine (SoundMain; 1 KB; 0x0863BFE2; m4a's SoundMainRAM copy) | Confirmed |
 | 0x03005F30–0x03006A1F | Variables (battle, script and more) | Confirmed |
-| 0x03006A20–0x030079CF | Sound driver work area (0xFB0; cleared at 0x0863C454) | Confirmed |
-| 0x030079D0–0x03007A5F | Sound driver jump table (36 words; copied from ROM 0x08648084 by 0x0863B7B4) | Confirmed |
-| 0x03007A60–0x03007B5F | The four CGB sound channels (0x40 each) | Confirmed (size) / Speculative (m4a name) |
-| 0x03007B60–0x03007C1F | Music players 1–3 (0x03007B60, 0x03007BA0, 0x03007BE0; 0x40 each) | Confirmed |
-| 0x03007C20–0x03007C2F | Sound driver work area (corresponds to m4a's memAccArea) | Confirmed (size) / Speculative (m4a name) |
+| 0x03006A20–0x030079CF | Sound driver work area (0xFB0; cleared at 0x0863C454; m4a's gSoundInfo) | Confirmed |
+| 0x030079D0–0x03007A5F | Sound driver jump table (36 words; copied from ROM 0x08648084 by 0x0863B7B4; m4a's gMPlayJumpTable) | Confirmed |
+| 0x03007A60–0x03007B5F | The four CGB sound channels (0x40 each; m4a's gCgbChans. m4aSoundInit 0x0863BFD4 passes it to MPlayExtender 0x0863C290) | Confirmed |
+| 0x03007B60–0x03007C1F | Music players 1–3 (0x03007B60, 0x03007BA0, 0x03007BE0; 0x40 each; m4a's MusicPlayerInfo) | Confirmed |
+| 0x03007C20–0x03007C2F | Sound driver work area (m4a's gMPlayMemAccArea. m4aSoundInit stores it at +0x18 of the four music players; only ply_memacc 0x0863D24C uses it) | Confirmed |
 | 0x03007C30–0x03007C6F | Music player 4 | Confirmed |
 | 0x03007C70–0x03007EFF | User stack (grows down from 0x03007F00; 656 bytes. For the estimated depth, see [Stack and interrupts](#stack-and-interrupts)) | Confirmed (use) / Speculative (depth) |
-| 0x03007F00–0x03007FFF | Interrupt and SWI stacks and the BIOS area (0x03007FF0 address of the sound driver work area, 0x03007FFC interrupt entry) | Confirmed |
+| 0x03007F00–0x03007FFF | Interrupt and SWI stacks and the BIOS area (0x03007FF0 address of the sound driver work area = m4a's SOUND_INFO_PTR, 0x03007FFC interrupt entry) | Confirmed |
 
 - There is no large free area. Confirmed (static analysis). The only range
   with no references found is 0x03003F80–0x03003FFF (128 bytes).
@@ -100,7 +100,7 @@ Everything is Confirmed unless noted otherwise.
 | 0x030060F8 | Room to the edge of the road (0x7F − line + random) |
 | 0x030068C4 | Battle result code |
 | 0x03004648 | Result of the last battle (1 = win, 2 = loss. Cleared to 0 by the battle setup at 0x080A5228; the goal at 0x08635174 sets 1 or 2) |
-| 0x0300464C | Wait for the scene that lines up the two cars before the start (waits until it becomes 0) |
+| 0x0300464C | Wait for the scene that lines up the two cars before the start (the countdown sprite sets it to 1 after showing "GO"; the scene waits until it becomes 1) |
 | 0x03004890 | Mark that the start countdown has finished (set to 1 at 0x080AF30C, at the same time as sound effect 10) |
 | 0x03004798– | Values for the HUD (speed >> 10 and more) |
 | 0x03006230 | Copy of positions and other values for display |
@@ -211,7 +211,7 @@ Everything is Confirmed unless noted otherwise.
 | 0x03004A00 | Link battle record (one entry; same layout). Not saved; a running total until power-off or a soft reset |
 | 0x03004A80 | Slot of the record shown in mode 30 |
 | 0x03004A90 | Length of the main character's name (save slot +0x220) |
-| 0x03004AA0– | 8 words. The name entry screen stores the name characters here, and dialogue reads them when drawing the name (save slot +0x230–). All 0 in the author's save; how they are used in detail is not investigated |
+| 0x03004AA0– | 8 words = u16 × 2 (top, bottom) × 8 characters. Horizontal flip marks for the top and bottom tiles of each name character (0x400 = the horizontal flip bit of a BG map entry, or 0). Set from the keyboard map when a character is chosen on the name entry screen (0x085519EC–), and added when the name is drawn in dialogue (0x08001768–, 0x080019F8–) and on the name entry screen (0x085526C4, 0x08552790) (save slot +0x230–). Nonzero only when the name uses one of the 7 characters that the keyboard draws flipped (small ォ, T, j, f, l, 1, （) (see [Dialogue text](text-and-script.md#dialogue-text)) |
 
 ### Screen, input and sound
 
@@ -242,7 +242,9 @@ Everything is Confirmed unless noted otherwise.
 | 0x030047D0 | Slot drawn last on the Free Battle opponent selection |
 | 0x03004010, 0x03004014 | Drawing queue of battle messages (the message at record +0x08 goes to 0x03004010) |
 | 0x03004020 | 7 × 8 image of a record |
-| 0x03004028 | Pointer for the dialogue display |
+| 0x03004028 | Dialogue text struct (+0x00 BG map (nothing is drawn if 0), +0x04 speed, +0x06 wait, +0x08 stage, +0x1C voice and mouth counter; see [Dialogue text](text-and-script.md#dialogue-text)) |
+| 0x03004000 | Signal to remove the end-of-text marker (▼, sprite 0xFEB). Set to 1 by 0x0800CE1C, which clears the dialogue box, and by the menu line highlighting (0x0800CD38, 0x0800CE44); the marker routine 0x0800D3AC sees it, removes itself and sets it back to 0 (see [Code at 0x0800CD38– and 0x0800D2CC–](rom-map.md#code-at-0x0800cd38-and-0x0800d2cc)) |
+| 0x0300405C | Mark that shows the "auto save complete" banner. Set to 1 by mode 6 when it auto-saves, cleared by the garage sprite routine (0x0854F6D8) when it shows the banner (see [Garage time](story.md#garage-time)) |
 | 0x030044F8 | List of sprites numbered below 0x200 (dialogue faces). Each frame the drawing routine writes the numbers, and during V-blank the palette of that set is copied (see [Dialogue faces and name tags](graphics.md#dialogue-faces-and-name-tags)) |
 | 0x030044A8 | Number of entries in the list at 0x030044F8 |
 | 0x03007B60, 0x03007BA0, 0x03007BE0, 0x03007C30 | Music players for songs and sound effects (work areas 0x03005220, 0x03005540, 0x030057C0, 0x03005AE0) |
@@ -264,19 +266,58 @@ Status: Confirmed.
   sound driver), in this order. When the main loop has set the end-of-frame
   mark 0x030027A8, 0x08000BC4 also calls 0x08028AC4 (fade) → 0x0802E0F0
   (dialogue face palettes).
-- **Depth of the user stack** (Speculative; estimate): estimated by chaining
-  the `push` and `sub sp` of the Thumb functions along `bl` calls. The main
-  battle path 0x08622E04 → 0x086269A8 → 0x08626238 → 0x086274F0 →
-  0x0862989C → 0x08629690 → 0x08639634 → 0x08638EB4 → 0x0863812C (172) uses
-  about 376 bytes. Interrupts (entry 36, SoundMain 64, SoundMainRAM 8,
-  0x0863BCA0 60 and others) add about 200 bytes on top. The total, about 576
-  bytes, fits in the 656 bytes available (0x03007C70–0x03007EFF), leaving
-  about 80 bytes. Calls through function pointers are not counted (this is a
-  lower bound). An overflow would corrupt 0x03007C20–0x03007C6F below (the
-  sound driver work area and music player 4).
+- **Depth of the user stack** (Speculative; estimate): estimated by adding
+  up the first `push` and `sub sp` of each Thumb function, chained along
+  `bl` calls and calls through these function pointer tables: the record
+  handler table 0x0863FFEC (start and per-frame), the animation table
+  0x08646CBC (including 0x0300515C, called by the animation step
+  0x08639634), the rival AI table 0x0875A120 (14 entries) and the table at
+  0x08647204 (18 entries; 0x030051E0, called by 0x0863AB54). The battle call
+  tree has 264 functions. The deepest path is 0x08622E04 → 0x086266A4 (or
+  0x086269A8, 0x08626C64) → 0x08626238 → 0x086274F0 → 0x0862989C →
+  0x08629690 → 0x08639634 → 0x08638EB4 → 0x0863812C (172), at 376 bytes
+  (counting the function pointers does not change it).
+  - Indirect calls with unresolved targets remain in 6 functions
+    (0x086255B0, 0x0862F490, 0x0863A250, 0x0863A640, 0x0863A8C0,
+    0x0863AA78; the targets are ARM routines such as 0x030066D4 = sound
+    effect 0x08000654). Even assuming the deepest sound effect call (12 bytes
+    of its own, 60 in the sound driver 0x0863C78C), those paths reach at
+    most 264 bytes, less than 376. Calls from Thumb into ARM routines reach
+    at most 124 bytes. Deep calls inside ARM routines (other than sound
+    effects) were counted only by their first push, and recursion was
+    counted once.
+  - Interrupts add about 192 bytes on top: entry 36 + 0x0863C04C 4 +
+    SoundMain 64 + SoundMainRAM 8 + 0x0863BCA0 80 (including what it calls).
+    The total, about 568 bytes, reaches down to about 0x03007CC8 and fits in
+    the 656 bytes available (0x03007C70–0x03007EFF), leaving about 80–90
+    bytes. An overflow would corrupt 0x03007C20–0x03007C6F below (the sound
+    driver work area and music player 4).
 - The per-frame battle loop waits in the end-of-frame wait routine
   (0x080003E8) without pushing anything on the stack. Values written by the
   V-blank handler that runs during the wait therefore remain in stack slots
   that later code uses before initializing them (bug 6 in
-  [known-bugs.md](known-bugs.md); on this path probably 0x03007EC4,
-  Speculative).
+  [known-bugs.md](known-bugs.md)).
+- **The slot used by bug 6 is 0x03007EC4.** Confirmed (static analysis).
+  - The rival's corner AI 0x08631AB0 starts with `push {r7, lr}; sub sp,
+    #0x20; mov r7, sp`, so the uninitialized variable [r7+0x14] is "sp on
+    entry − 0x14". The call path is the battle loop (modes 1 and 24; sp =
+    0x03007F00) → race routine 0x08622E04 (push 8 + sub 8 → sp 0x03007EF0)
+    → per-frame record handler (0x086266A4 for 'G' 'H', 0x086269A8 for 'I'
+    'J', 0x08626C64 for 'K' 'L'; each push 12 + sub 12 → sp 0x03007ED8) →
+    0x08631AB0. → [r7+0x14] = 0x03007ED8 − 0x14 = 0x03007EC4. All three
+    records call the AI right after entering the state that calls it (no
+    other call before it). 'G'–'L' have animation number 0, so 0x08622E04
+    does not call the animation routines. 0x08629D54, called earlier, is a
+    leaf function and uses only 0x03007ED0–0x03007EEF.
+  - What is written there: the V-blank interrupt that arrives while
+    0x080003E8 waits (sp = 0x03007F00). The entry pushes r4–r11 and lr on
+    the user stack (sp = 0x03007EDC); the key input routine 0x08026E54
+    leaves r4 = (previous ^ current) & current (upper 16 bits 0xFFFF) =
+    0xFFFF0000 + newly pressed buttons; then 0x0863DA70 → 0x0863C04C
+    (`push {lr}` → sp 0x03007ED8) → `push {r4, r5, r6, r7, lr}` in
+    SoundMain 0x0863B324 writes r4 to 0x03007EC4. → The value the AI reads
+    later in the same frame is always negative.
+  - Exceptions: when the processing is heavy and V-blank arrives in the
+    middle of a frame, or when SoundMain returns at its entry (the sound
+    driver's busy mark), the value is different (how this changes the
+    behavior has not been traced).

@@ -101,12 +101,21 @@ Record types (see [Record types and handlers](data-structures.md#record-types-an
 
 1. Type 0x00 and the like: the scene before the start (120 frames).
 2. Type 0x01 and the like: lines up the two cars and waits until 0x0300464C
-   becomes 0. The countdown and the RPM control happen here:
-   - Countdown: sprite 0x080AF16C, driven by the animation routine
-     0x08634CE8, shows "3", "2", "1" (sprites 0xFF3, 0xFF2, 0xFF1; checked by
-     rendering) and plays sound effect 4 (0x080AF228, 0x080AF2F0). At −1 it
-     plays sound effect 10 and sets 0x03004890 = 1 (0x080AF30C; "GO" is
-     probably sprite 0xFF0, Speculative).
+   becomes 1. The countdown and the RPM control happen here:
+   - Countdown: **"5", "4", "3", "2", "1", "GO"**. Confirmed (static
+     analysis; checked by rendering). Sprite 0x080AF16C, driven by the
+     animation routine 0x08634CE8, sets its counter (+0x48) to 5 in state 0;
+     from 60 frames later it shows sprite 0xFF0 + counter ("5" to "1" =
+     0xFF5 to 0xFF1), decreases the counter by 1 and plays sound effect 4
+     (0x080AF228, 0x080AF2F0). When the counter reaches 0 it shows 0xFF0
+     ("GO"), plays sound effect 10 and sets 0x03004890 = 1 (0x080AF30C).
+     Next it removes the sprite and sets 0x0300464C = 1. Each number lasts
+     about 60 frames (grows for 15 frames → waits → disappears in 17
+     frames); "GO" lasts 32 frames.
+   - Animation 73 (84, 94 and 104 use the same routine) is not cut short:
+     its per-frame routine 0x08634DC4 returns 1 (continue) while 0x0300464C
+     is 0, and animation number 0x49 has no end of motion 0x03006918
+     (0x0863948C sets it only for animations 7–0x21).
    - RPM: sprite 0x0853A948 reads the player's runner 0x03004650, plays the
      engine sound (the first one for the car) and changes its pitch every
      frame with the RPM (+0x30) (see
@@ -211,8 +220,20 @@ chase)
     (1.0, 0.95) = side by side. For IDs 2 and 10 one car has 0.75 = farther
     away: on Akina (seen from the front) the rival is farther = behind, on
     Irohazaka (seen from behind) the player is farther = ahead. Both match
-    "the player ahead and the rival behind" (Speculative: appearance; not
-    checked by rendering).
+    "the player ahead and the rival behind".
+  - **Rendered images also show "the player ahead and the rival behind".**
+    Confirmed (static analysis; rendering). Not confirmed in an emulator. The
+    two cars were placed on the image of the scene before the start with the
+    positions and scales of 0x086369EC (vertical offset 160, the value at
+    the end of the scene; sprite positions taken as centers). On Akina
+    (animation 72, ID 2, direction 23 = seen diagonally from the front), the
+    player is large in front on the right (1.0) and the rival (R32) is small
+    in the back on the left (0.75). Both cars face right, so the larger car
+    on the right is ahead. On Irohazaka (animation 103, ID 10, direction 9 =
+    seen diagonally from behind), the rival (EVO III) is large in front on
+    the left (1.0) and the player is small in the back on the right (0.75).
+    Both cars head into the back right, so the car in the back is ahead. In
+    both cases the two cars hardly overlap.
 - ID 0 (Iketani in chapter 0) also uses start type 0 so that the player
   leaves first, but the start sequence is normal (with the countdown).
 
@@ -587,7 +608,12 @@ The player's menus.
   appears when the player was behind and not side by side at the exit, that
   is, roughly one car length or more behind, which is almost the same
   condition as "one car length or more behind" in the usual braking menu.
-  Confirmed (behavior) / Speculative (intent). It is not cleared at the
+  Confirmed (behavior) / Speculative (intent). However, when the two cars
+  face diagonal directions, they can be "not side by side" even with a gap
+  of less than half a car (BS +0x39 = 0, including being slightly ahead)
+  (see [Overlap of the two cars in a corner](#overlap-of-the-two-cars-in-a-corner);
+  for example, with both cars at 45 degrees, they are "not side by side"
+  from a gap of about 0.42 cars). Confirmed (formula). It is not cleared at the
   battle start, but it is only read after 0x086298D0 has run in the same
   corner (the mark 0x03006058 is set by 'U'), so the value is always fresh.
 
@@ -815,8 +841,12 @@ speed -= amount
   menu before a reverse drift, when BS +0x39 < 1. The rival tables contain 5
   only in the columns where the rival is one car length or more behind (the
   rival's BS +0x39 ≤ −2) (6.3 of bug 6 in [known-bugs.md](known-bugs.md)).
-  The two cannot hold at the same time. Whether it can happen in Link battles
-  is Not investigated.
+  The two cannot hold at the same time.
+- **In Link battles, both sides can get 5 only when both choose 5 in the
+  menu before a reverse drift, and then the two GBAs compute different
+  races.** Confirmed (static analysis) (see
+  [Link battle races](#link-battle-races)). Whether it actually happens is
+  Speculative (it can happen).
 - **When a command fails for lack of spirit**: only the speed limit is
   restored (0x08624D60, 0x0862624C). The line and the acceleration start of
   the corner command remain. Only for 25 and 26, the acceleration start is
@@ -1164,9 +1194,26 @@ in advance and then calls the next common record.
   player's car (see
   [Display position and dimension tables](data-structures.md#display-position-and-dimension-tables)).
   The scene tables are 0x08646160 and 0x08646190 (three scenes each,
-  overlaid with sprites 0xFDB, 0xF45, 0xFDB and 0xFDA, 0xF44, 0xFDA). The
-  images themselves (probably a close-up of the player's car) have not been
-  looked at (Speculative).
+  overlaid with sprites 0xFDB, 0xF45, 0xFDB and 0xFDA, 0xF44, 0xFDA).
+  - **The close-up of the player's car is the rear view 0xE50 + car shown by
+    0x08552CD8** (state 6 for animation 42, state 4 for 43); it slides in
+    sideways from the position in table 0x08643B38 / 0x08643B88. Confirmed
+    (static analysis; rendering).
+  - The overlaid 0xF44, 0xF45, 0xFDA and 0xFDB are single-color shapes
+    (color 144 inside, edges stepped through 145–159): 0xF44 and 0xF45 are
+    pointed arcs (about 24 × 40, a mirrored pair), 0xFDA and 0xFDB thin
+    diagonal bands (about 24 × 24, a mirrored pair). Confirmed (rendering).
+    The car's child sprite 0x08552E1C shows the number that scene motion 11
+    stores in 0x03004AC0 at screen position (120, 40), semi-transparent
+    (+0x20 = 1, BLDCNT 0x0F40). The blend strength changes with the car's
+    x; where the car stops, EVA and EVB are both 8 (half and half).
+  - The scene images (drawing method 2, battle tiles) show the edge of a
+    road at night: scenes 0 and 2 a guardrail, scene 1 a rock wall. Rendered
+    together, the thin bands sit on the guardrail lines and the arcs follow
+    the edge of the wall, covering where the side of the car meets the road
+    edge. What they represent (for example, the road edge appearing over the
+    car) is Speculative. Where the colors of these shapes (sprite palette
+    entries 144–159) are set has not been found (Not investigated).
 - The start of 'S' 'T' (0x08627280) chooses the message by how the rival's
   order changed (compared with the copy 0x03006590 made right after the
   check; 0–6 from table 0x086272E4, 7 and 8 from 0x0862E66C), and its
@@ -1322,6 +1369,68 @@ Status: Confirmed.
   an effect when Nakazato (ID 4) chooses it at level 2. 14 and 17 are in no
   table.
 
+## Link battle races
+
+Status: Confirmed (static analysis). Not confirmed in an emulator.
+
+- Position and speed are not exchanged. Each GBA computes the race with
+  itself as the "player" (0x03004650) and the connected opponent as the
+  "rival" (0x030046F0). Only the following are exchanged (the type is
+  stored in 0x03004B00 and sent with 0x08556974; received from 0x03004B10,
+  or +0x10 when 0x03004B50 = 8).
+
+| Type | Sender | Content |
+| --- | --- | --- |
+| 0x1C | 0x080A4718 (called from 0x086258E0, 0x08625B58, 0x0862689C, 0x08626B94, 0x08626DE8) | Runner +0x6C (chosen command) and +0x00 (success). The received values go into the rival's +0x6C and +0x00 → they replace the rival AI (0x08631960 and others) and the success check (0x0862EB34) |
+| 0x30, 0x05 | 0x080A4664, 0x080A48E4, 0x080A4914 | Runner +0x14 (line selection value) |
+| 0x18 | 0x080A46A0 | Runner +0x30 (engine RPM at the start) |
+| 0x20, 0x28 | 0x080A459C, 0x080A481C | Synchronization |
+| 0x10–0x16 | 0x080A42F0– (before the race) | Car data |
+
+- Which car is ahead at the same position is decided by 0x03005FC0 (set at
+  the battle start 0x08622C4C depending on whether 0x03004B50 is 0), so that
+  both GBAs put the same car in front.
+- **If both choose 5 (brake later than the rival), the two GBAs compute
+  different results.** Confirmed (static analysis).
+  - The gap BS +0x39 is stored by 0x08629A34 as "own − rival" truncated
+    toward 0, and the rival side has the sign flipped, so the two GBAs always
+    hold the same value with opposite signs. In the braking menu
+    (0x0862EB98), 5 needs "own gap ≤ −2", which both cannot satisfy. With one
+    side in the braking menu and the other in the menu before a reverse
+    drift (own gap < 1), it cannot hold either.
+  - **Both can get 5 only when both choose 5 in the menu before a reverse
+    drift ([1, 2, 5]).** There, 5 needs "own gap < 1 and 0x03005F30 = 0", so
+    for both sides the gap must be 0 (a difference of less than half a car =
+    0x10000) and the "side by side" mark at the exit of the first corner of
+    the S-bend must be 0. In addition, both must have chosen a drift (16, 18,
+    19, 20) in that 'E' or 'F' corner so that the mark 0x03006058 is set (in
+    Link battles all driving techniques are learned). The corners where this
+    can appear are Myogi 4, 8, 9, 11; Akagi 3, 8; Irohazaka 12.
+  - 0x03005F30 and the gap come from the same positions: in segment 4 of an
+    'E' or 'F' corner, 0x08627F44 calls 0x086298D0 (runs the segment routine
+    0x08629690 to the end and copies the last 0x030060E8 to 0x03005F30), and
+    right after that 0x08629A34 stores the gap. If both cars face straight
+    (a multiple of 16), "side by side" is 0 only with a difference of one car
+    or more, which cannot go with a gap of 0. With diagonal directions,
+    "side by side" can be 0 even with a difference below half a car
+    (0x0863923C compares, for diagonal directions, the rear of the front car
+    = position × 2 + min([3], [5]) with the front of the car behind =
+    position × 2 + max([3], [5]). The shape table is a 104 × 256 rectangle
+    rotated, so with both cars at 45 degrees they are "not side by side"
+    from about 0.42 cars, and both conditions hold between 0.42 and 0.5
+    cars). Confirmed (formula). Whether the two cars actually stay diagonal
+    within half a car at the exit of an S-bend has not been traced through
+    the animation (Speculative: it can happen).
+  - The formula for 5 (0x08624E10) replaces the player first and uses the
+    player's replaced value in the rival's calculation, so on each GBA it
+    gives "own 0, connected opponent (0 − 2) × factor = about −2 km/h (the
+    speed rises while braking)" (see [Braking sections](#braking-sections)).
+    Position and speed are not exchanged, so from then on the race and the
+    result go on separately on the two GBAs (unlike the order at equal
+    positions, which is aligned by 0x03005FC0, this imbalance stays).
+  - Not listed as a bug (whether it actually happens is not decided; checking
+    it needs two GBAs).
+
 ## Win and loss
 
 Status: Confirmed.
@@ -1352,10 +1461,12 @@ else                 result = 1 if the player is ahead, 0 if behind
     (formula).
 - After the goal: 0x08635124 shows a sprite by the result (2 → 0x080A40C8
   "Lose", sprite 0xFD6; 1 → 0x080A4050 "Win", sprite 0xFD7; checked by
-  rendering). After showing it for 300 frames, it fades out the course music
-  with speed 4 (0x080A40C0 → 0x08000A80; see
-  [Music](text-and-script.md#music)). A third routine of the same form,
-  0x080A4164 (sprite 0xFD4), is not pointed to from anywhere.
+  rendering). After showing it for 300 frames, the sprite fades out the
+  course music with speed 4 (0x080A40C0 → 0x08000A80; see
+  [Music](text-and-script.md#music)), but the fade-out actually happens only
+  on Akina and Irohazaka (see "Music after the goal" below). A third routine
+  of the same form, 0x080A4164 (sprite 0xFD4 "Draw", a draw display), is not
+  pointed to from anywhere.
 - **Only the last record of a course (types 0x08, 0x10, 0x18, 0x20; handler
   0x086285E4) ends the battle screen.** After 90 frames it chooses a voice by
   the result (0x0800BB18 for 1, 0x0800BBB8 otherwise) and ends the screen
@@ -1375,36 +1486,128 @@ else                 result = 1 if the player is ahead, 0 if behind
 | Course | Animation (per frame) | Goal processing (0x030069F0 = 1, result 0x08635174) | Returns 0 (end of the animation) |
 | --- | --- | --- | --- |
 | Akina | 0x50 (0x08635B0C) | State 3: decreases 0x03006A08 by 0xA0000 every frame; where it reaches 0 or less (0x08635CBC) | In state 4 (after the goal), when both cars pass 400 |
-| Myogi, Akagi | 0x5A, 0x64 (0x08636108) | State 1: where +0x10 of either car's sprite exceeds 0xD998 (0x086361F0) | In state 2 (after the goal), when the animation counter 0x030069DC is 180 or more |
+| Myogi, Akagi | 0x5A, 0x64 (0x08636108) | State 1: where +0x10 of either car's sprite exceeds 0xD998 (0x086361F0). **Always frame 220 of the animation** | In state 2 (after the goal), when the animation counter 0x030069DC is 180 or more (frame 240 of the animation) |
 | Irohazaka | 0x6E (0x086364AC) | State 3: increases 0x03006A08 by 0xA0000 every frame; where it exceeds 0x15FFFFF (0x0863666C) | In state 4, when both cars pass 400 |
 
   - On every course, 0 is returned only in a state after the goal
     processing. These three places are the only callers of 0x08635174.
   - In state 3 on Akina and Irohazaka, 0x03006A08 moves by a fixed amount, so
     the goal comes within 72 frames on Akina and 36 frames on Irohazaka.
-    Whether state 1 on Myogi and Akagi always ends (sprite +0x10 exceeding
-    0xD998) has not been traced through the calculation of sprite +0x10 (of
-    the form 0x1000000 ÷ (depth + 0x100); around 0x08637308) (Not
-    investigated). If it never exceeded the value the battle would never end,
-    so since battles on Myogi and Akagi do end, it does.
-- The record after the goal (type 0x08 and the like; 0x086285E4) calls the
-  routine that ends the screen (0x0863DA0C → 0x08028F54 above) on frame 332
-  from the start of the record. 0x08028F54 starts a screen fade (0x030044D8;
-  type 2 of 0x08028AC4: one brightness step every 2 frames, about 32 frames
-  for 16 steps).
+  - **On Myogi and Akagi, regardless of the cars' positions, the goal
+    processing happens at frame 220 of the animation and the animation ends
+    at frame 240.** Confirmed (static analysis). The animation counter
+    0x030069DC is incremented by the per-frame routine 0x08639A1C before it
+    calls 0x08636108 (cleared to 0 at the animation start 0x08639814).
+    - State 0: while the counter is 1–59, the front car's depth (+0x0C of
+      the animation car 0x03006960 + i × 0x3C) is set to 0 (0x08636A30 sets
+      the front car's depth and moves the car behind keeping the
+      difference). At 60 it goes to state 1 and resets the counter to 0 (60
+      frames).
+    - State 1: every frame, the front car's depth is set to (0x9982D ×
+      counter) >> 16, and then the counter is added to the depth of both
+      cars. → Front car's depth = ⌊629805k / 65536⌋ + k (k = the counter in
+      state 1).
+    - Sprite +0x10 is the scale, set by 0x086322B8 → 0x086371D8 →
+      **0x08636D88** as 0x10000000 ÷ (((0xAAAC × zz) >> 11) + 0x1000). zz is
+      derived from the depth (kept within 0–0x6BF); [0] of table 0x08642BA0
+      is −1, so zz = 0x6BF − depth. → The larger the depth, the larger the
+      scale. 0xD998 is exceeded at zz ≤ 33 (scale 55924; zz = 34 gives
+      55680), that is, depth ≥ 1694. The front car's depth is 1686 at
+      k = 159 and 1697 at k = 160 → the front car exceeds it on frame 160
+      of state 1.
+    - When it is exceeded: the sprite 0x080A411C, the result 0x08635174,
+      sound effect 0x27 (when 0x03006900 ≠ 100) and state 2. In state 2 it
+      returns 0 when the counter reaches 180.
+- **The screen changes at the end of frame 364 of the record after the
+  goal.** Confirmed (static analysis). (Counting: the first frame of the
+  record after the goal is frame 0; frame k afterwards is the k-th call of
+  the record's per-frame handler and animation counter k.)
+  - The per-frame handler of the record after the goal (type 0x08 and the
+    like) is 0x086285E4. Its counter 0x03004CEC is incremented on every call
+    and checked by the value before the increment (cleared at its start
+    0x086285BC). Stage 0 moves to stage 1 when the previous value is 90 (the
+    91st call). Stage 1 plays the result voice at previous value 0 (the
+    92nd call), and at previous value 240 (**the 332nd call**) calls the
+    routine that ends the screen, 0x0863DA0C → 0x08028F54.
+  - 0x08028F54: fade +0x10 = 1 (end the screen when done), type 2, +0x0D and
+    +0x0E = 2, brightness +0x0F = 0, BLDCNT = 0xFF, BLDY = 0. The fade
+    routine 0x08028AC4 runs in V-blank (0x08000BC4) only while the main loop
+    has set the end-of-frame mark 0x030027A8 (set to 0xFF by 0x080003E8) →
+    once per main frame. Type 2 decreases +0x0E by 1 and, when it reaches 0,
+    sets it back to 2 and raises the brightness by 1 → one step every two
+    calls. On the 32nd call, when the brightness reaches 16, it stores the
+    value of +0x10 in the mark that ends the screen, 0x030027B0
+    (0x08028BD0).
+  - The battle screen loop (0x080A3EFC– and others) waits in 0x080003E8 →
+    race routine (0x08622E04) → … → finally checks 0x030027B0 with
+    0x080004AC, in this order. → The fade starts on frame 332, and its calls
+    1–32 run in the V-blanks that follow. The 32nd (fully black) is the
+    V-blank after frame 363. After the race routine of frame 364 the mark is
+    seen and the game moves to the result screen.
   - Animations after the goal: on Akina (0x51) and Irohazaka (0x6F), the
-    per-frame routine always returns 1 (never ends). On Myogi (0x5B) and
-    Akagi (0x65), it returns 0 when the animation counter exceeds 389
-    (0x08636284, 0x08635F50) → frame 390. The screen changes at about 332 +
-    32 = 364 frames (Speculative: the change after the fade), leaving a
-    margin of about 26 frames. If the animation ends first, the records
-    advance to 0xFF, and the code restarts from Akina's record list with
-    0x08623120(0), so things go wrong if the margin is lost (a caution when
-    changing the length of animations or waits).
+    per-frame routine always returns 1 (never ends). On Myogi (0x5B,
+    0x08636284) and Akagi (0x65, 0x08635F50), it returns 1 while the
+    animation counter is ≤ 389 (0x185) and 0 at 390 → on frame 390 the
+    record is skipped and the next one (0xFF) follows. The start of the
+    record (0x0862303C) also starts the animation (0x086230B8 → 0x08639814,
+    counter 0), and from the next frame the animation (0x08639A1C) and then
+    the record (0x086285E4) are called every frame, so the animation counter
+    and the record's frame count stay in step. → Frames 365–389 are not
+    used, and **the margin is exactly 26 frames**. If the change of screen
+    came 26 frames later, the record would advance to 0xFF on frame 390, and
+    since the code restarts from Akina's record list with 0x08623120(0),
+    things would go wrong (a caution when changing the length of animations
+    or waits). Slowdown that lengthens main frames does not change this,
+    because the animation, the record and the screen fade all advance once
+    per main frame.
   - The "Win" / "Lose" display (0x08635124; reads the result) appears at the
     start of the animation after the goal on Akina and Irohazaka (0x08635E14,
-    0x086367B4) and at frame 120 of the animation after the goal on Myogi
-    and Akagi. All of these come after the goal processing.
+    0x086367B4; frame 0) and at frame 120 of the animation after the goal on
+    Myogi and Akagi (when the animation counter is 0x78). All of these come
+    after the goal processing.
+- **Music after the goal.** Confirmed (static analysis). Not confirmed in an
+  emulator. On Akina and Irohazaka, the game moves to the result screen
+  right after the course music has faded out to volume 0 (in the same
+  V-blank in which the screen becomes fully black). On Myogi and Akagi, it
+  moves to the result screen before the fade-out starts (the course music
+  plays at full volume until the screen is black and stops without a fade at
+  the start of the result screen). In both cases, the start of the result
+  screen (0x08540B10) stops all music players and plays song 9 (see
+  [Screen modes](story.md#screen-modes)).
+  - 0x08635124 puts the "Win" / "Lose" sprite in a free slot (0x030066F4 =
+    0x080AF7F8; searches the first 16 slots and does not call it at once),
+    and the routine table (0x0802F354 in the battle screen loop) runs it
+    once per frame. On its first call it sets the counter +0x40 = 300, from
+    the second call it decreases it by 1, and on the 301st call, when it
+    reaches 0, it calls 0x08000A80(speed 4). The animation start frees the
+    routine table (0x030066C4 = 0x0802F2B8) before placing the car sprites
+    and calls the initialization last, so "Win" / "Lose" is added after the
+    table has been freed and is not removed during the record after the
+    goal.
+  - Akina and Irohazaka: added on frame 0 and called for the first time in
+    the same frame → the fade-out starts on frame 300. The sound fade
+    advances once per V-blank (the V-blank handler calls SoundMain at
+    0x08000E18 every time). Speed 4 is one step every 4 V-blanks, and the
+    volume goes down from 0x101 by 0x10, so it reaches 0 on the 64th → the
+    volume is 0 in the V-blank after frame 363, the same V-blank as the
+    32nd step of the screen fade (in the same interrupt, the screen fade
+    0x08000BC4 → SoundMain 0x08000E18). 300 + 64 = 364 and 332 + 32 = 364,
+    so the sound and the picture fade out at the same time, probably by
+    design (Speculative). Slowdown that lengthens main frames does not delay
+    the sound, which advances by V-blank, so the volume reaches 0 at the
+    same time as the black screen or earlier.
+  - Myogi and Akagi: the first call is on frame 120, so the fade-out would
+    start on frame 420, but the screen changes at the end of frame 364, so it
+    never starts (56 remain on the counter at that point). The result screen
+    initialization frees the routine table, so the fade-out does not start on
+    the result screen either. Not listed as a bug (no actual effect, and
+    intent or mistake cannot be decided).
+  - The Free Battle (mode 24 → 28) and Link battle (mode 25 → 33) screens
+    run in the same order (wait → race routine → routine table → … →
+    0x080004AC) and their result screens go through the same 0x08540B10, so
+    the same applies. Whether the communication routines of a Link battle
+    (0x08556270 and others) lengthen main frames has not been checked (if
+    they do, the sound simply ends first, as with slowdown).
 
 ### Conditions for moving to the next record
 

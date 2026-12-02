@@ -147,7 +147,9 @@ Status: Confirmed.
     0xFFFF, so it is always negative. Between 0x08000E18 → 0x0863DA70 →
     0x0863C04C → 0x0863B324 in the V-blank handler (up to 0x0863B336), no
     instruction changes r4.
-  - The detailed flow is in [Stack and interrupts](ram-map.md#stack-and-interrupts).
+  - The slot where the value remains is **0x03007EC4** (0x3C below the
+    loop's sp 0x03007F00). Confirmed (static analysis). The detailed flow is
+    in [Stack and interrupts](ram-map.md#stack-and-interrupts).
 
 ### 6.3 Bug or intent
 
@@ -339,7 +341,9 @@ are Confirmed.
     the switch BS +0x39 < 1 and 0x03005F30 = 0). 0x03005F30 is "whether the
     two cars were side by side at the exit of the first corner of the
     S-bend", so the switched condition also means roughly "one car length or
-    more behind" (see [All menus](race-mechanics.md#all-menus)). The corner
+    more behind" (when the two cars face diagonal directions, it can also
+    hold with a gap of less than half a car; see
+    [All menus](race-mechanics.md#all-menus)). The corner
     driving techniques are as usual.
   - → The actual effect is very small.
 - Not confirmed: in an emulator.
@@ -403,11 +407,38 @@ are Confirmed.
     title after the ending (the save screen can be closed with B, going on to
     the garage without saving: 0x0801F194–). In that case the installed parts
     remain from the previous game (the purchased marks 0x03004818 become 0).
-    Only the custom screen, loading and the two initializations rewrite the
-    installed parts, so from the first battle of the new game the car
-    probably races with the effects of the previous game's parts
-    (Speculative) (the story battle setup at 0x080A4D20 reads the installed
-    parts).
+    - **From the first battle of the new game, the car races with the effects
+      of the previous game's parts.** Confirmed (static analysis). The flow of
+      chapter 0 (0x084F9C2C–) is name entry (opcode 10(7), 0x084F9D7C) → car
+      selection (opcode 10(5), 0x084F9F54) → chapter map (opcode 10(3)) →
+      evening (call 0x084D2E04) → opcode 68(0), opcode 33(0) → garage time
+      (opcode 10(29), 0x084FB524; the save slot number is 0, so the auto save
+      becomes the first save screen = mode 35) → the battle with Iketani
+      (opcode 10(1) at 0x084FB710). The shop (opcode 10(31)) is not passed.
+    - Instructions that use the installed parts 0x030045D8 (20 places).
+      Writers: load 0x0801BAEC; the custom screen (0x08099980–0x08099C10,
+      0x0809BE9C and others; on entry 0x08098E38 only copies them to
+      0x030045E0 and 0x030045F8 without changing them); a purchase in the
+      shop (0x08455DA0 → 0x0845A6D4; installs the bought part in its
+      category; for categories 3 and 7, a nonzero value is XORed with the
+      current one); the full initialization 0x0854D364; the "start from the
+      beginning" confirmation 0x08555F38 (only when there is save data).
+      Readers: save 0x0801B75C, the story battle setup 0x080A4D20, the
+      tachometer before the start 0x0853AB1C and 0x0853AB7C.
+    - With no save data at all, choosing LOAD in SAVE/LOAD in the garage
+      only plays sound effect 3 (bits 1–3 of [0x02032004] are 0). After
+      saving on the first save screen, loading is possible, but it reads the
+      same values that were just saved. → Before the first battle, the
+      installed parts change only if the player changes them on the custom
+      screen.
+    - How the effect is applied: the story battle setup (0x080A4CEC–) looks
+      up the per-car part effect table (0x080A36B0 + car × 0x100) with the
+      value of each category of the installed parts, and 0x080A4F8C stores
+      the result in the player's runner. → The previous game's parts work
+      with the effect table of the car chosen in chapter 0. The tachometer
+      before the start also uses the faster rise and fall if bit 1 of byte
+      0 of the parts (the complete engine) is set (see
+      [Tachometer before the start](rom-map.md#tachometer-before-the-start)).
 - Not confirmed: in an emulator (finish the game without ever saving, with an
   empty save; or write a non-zero value to 0x030045D8 in RAM on the title
   menu, choose "start from the beginning" and check the installed parts).

@@ -52,18 +52,35 @@ Each save slot starts with the signature and is 0x800 bytes long.
 | --- | --- | --- |
 | +0x000– | Signature | Confirmed |
 | +0x020–+0x21F | **Image of the main character's name** (0x200 bytes, 4bpp. One character = 8 × 16 pixels = two tiles = 64 bytes; room for 8 characters. Nibble 1 is the background and 2 is the text, so the bytes are 0x11, 0x12, 0x21 and 0x22) | Confirmed |
-| +0x220– | [0x03004A90 (length of the name), 0x03004A20 (car, +0x224), 0x03004A28 (color, +0x228), 0x0300679C (driving techniques, +0x22C), 0x03004AA0 × 8 (+0x230–), …] (0x0801B608–) | Confirmed |
+| +0x220– | [0x03004A90 (length of the name), 0x03004A20 (car, +0x224), 0x03004A28 (color, +0x228), 0x0300679C (driving techniques, +0x22C), 0x03004AA0 × 8 (horizontal flip marks for the top and bottom tiles of each name character, +0x230–), …] (0x0801B608–) | Confirmed |
 | +0x250–+0x2EF | Story battle records (0x030048B8; 10 entries × 16 bytes, up to slot 9) | Confirmed |
-| +0x2F0– | [0x03006750, 0x03006754, 0x03006718, 0x03004A6C, 0x03004600 (level, +0x300), 0x030067D0, 0x030068AC, 0x030067B0, 0x03004818 × 4, 0x030067E0 × 0x30 words, 0x03004830 × 2, 0x030045D8 × 2 (installed parts, +0x3E8), 0x03004630 (experience remainder, +0x3F0)] (0x0801B6AC–0x0801B778) | Confirmed |
+| +0x2F0– | [0x03006750 (shop unlock marks, +0x2F0), 0x03006754, 0x03006718, 0x03004A6C, 0x03004600 (level, +0x300), 0x030067D0, 0x030068AC, 0x030067B0, 0x03004818 × 4, 0x030067E0 × 0x30 words, 0x03004830 × 2, 0x030045D8 × 2 (installed parts, +0x3E8), 0x03004630 (experience remainder, +0x3F0)] (0x0801B6AC–0x0801B778) | Confirmed |
 | +0x300 | Player level | Confirmed |
 | +0x3E8 | Installed parts (8 bytes) | Confirmed |
 | +0x400–+0x49F | Free Battle records for the saved car (0x03004958; 10 entries × 16 bytes) | Confirmed |
-| +0x4A0 | Driving technique flags (same value as +0x22C) | Confirmed |
-| – | Shop unlock marks (0x03006750) | Confirmed (that they are saved) |
-| – | Script state (includes 0x03006794, 0x030067B4, 0x0300671C and the phone and challenge script tables. Written at 0x0862A260, read at 0x0862A3C0) | Confirmed (that they are saved) |
+| +0x4A0–+0x587 | Script state (table below. The save routine passes +0x4A0 to the writer 0x0862A260 at 0x0801B7B4; it is read by 0x0801BB48 → 0x0862A3C0) | Confirmed |
+| +0x588–+0x7FF | Not written by the save routine | Confirmed |
 
-- "–" in the offset column means that the value is known to be saved but its
-  offset in the slot has not been checked.
+- Contents of the script state (+0x4A0–+0x587). Confirmed (static analysis):
+
+| Offset | Content |
+| --- | --- |
+| +0x4A0 | 0x0300679C (driving technique flags; same value as +0x22C) |
+| +0x4A4, +0x4A8, +0x4AC | 0x030067B0 (appointment slot), 0x03006758 (course), 0x0300671C |
+| +0x4B0, +0x4B4, +0x4B8 | 0x03006754 (phone book), 0x030067A8 (rivals already called today), 0x030067A0 |
+| +0x4BC, +0x4C0 | 0x03006790, 0x03006798 |
+| +0x4C4–+0x4E3 | 0x03006730 × 8 (challenge scripts) |
+| +0x4E4 | 0x03006718 |
+| +0x4E8–+0x507 | 0x03006770 × 8 (phone scripts) |
+| +0x508–+0x52F | 0x03006750 (shop unlock marks), 0x030067A4, 0x03006794, 0x03006710, 0x0300675C, 0x030067AC, 0x03006760, 0x03006764, 0x030067B4, 0x03006714 |
+| +0x530–+0x587 | 0x03004838– (22 words; the values at 0x0845A918. Chapter number, small talk records and more) |
+
+- Values saved twice: 0x0300679C (+0x22C, +0x4A0), 0x03006750 (+0x2F0,
+  +0x508), 0x03006754 (+0x2F4, +0x4B0), 0x03006718 (+0x2F8, +0x4E4),
+  0x030067B0 (+0x30C, +0x4A4). The load routine first reads the +0x2F0 list
+  (the shop unlock marks at 0x0801BA3C), and the later read of the script
+  state overwrites it, so the value from the script state is what remains
+  (both are the same value, saved at the same time).
 - Name image: the save routine (0x0801B7C8–) first fills the 0x200 bytes with
   `11111111`, then copies "length of the name (0x03004A90) × 64 bytes" from
   the name image in EWRAM (0x02020000) by DMA. The load routine
@@ -113,11 +130,8 @@ Status: Confirmed.
 - **Auto save**: screen mode 6 (0x0801F55C) calls 0x0801B528 directly when
   auto save is ON (0x030044CE = 0), bit 0 of [0x02032004] is set and the
   current save slot number 0x03004060 is not 0. This happens every time the garage
-  time begins (see [Garage time](story.md#garage-time)).
+  time begins. The save routine draws nothing and there is no confirmation
+  screen, but the garage that follows shows an "auto save complete" banner
+  for about 2 seconds (see [Garage time](story.md#garage-time)).
 - Manual saving is done with SAVE/LOAD in the garage (screen mode 11 → 10).
   Loading is screen mode 12 (12, 38 and 39 share the routine).
-
-## Values not yet understood
-
-- How 0x03004AA0– (8 words, slot +0x230–) is used in detail (all 0 in the
-  author's save). Not investigated.

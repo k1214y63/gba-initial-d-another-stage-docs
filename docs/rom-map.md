@@ -29,9 +29,9 @@ Status labels are explained in the [README](../README.md#status-labels).
 | 0x080B1538–0x081786B7 | 4bpp tiles of the race backgrounds and illustrations (25,484 tiles) | Confirmed |
 | 0x081786B8–0x081CF8A9 | Illustrations (426; the first, at 0x081786B8, is an empty image) | Confirmed |
 | 0x081CF8AA–0x081CF8AB | Padding (2 bytes) | Confirmed |
-| 0x081CF8AC–0x083048EB | Small sprite tiles (256 colors) | Confirmed (start) / Not investigated (the highest tile number used, and whether the end is really 0x083048EB) |
+| 0x081CF8AC–0x083048EB | Small sprite tiles (256 colors). The highest tile number used by any composition is 0x4D40 (19776), and the store ends exactly at 0x083048EC (the start of the large sprite tiles). Among 0–0x4D40, 33 tiles are used by no composition (9334, 9335, 9342, 9343, 9419–9422, 10397–10399, 13034–13043, 18572–18577, 18588–18593; all contain pictures) | Confirmed |
 | 0x083048EC–0x083D86EB | Large sprite tiles (256 colors, about 13,600 tiles) | Confirmed |
-| 0x083D86EC–0x0844AA7B | Sprite table (0x9000 pointers, up to 0x083FC6EB) and composition data (numbers 0–0xFFF at 0x083FC6EC–0x0841B579, cars at 0x0841B57A–0x0844AA7A) | Confirmed (ranges) / partly Not investigated (some of the composition data for numbers 0–0xFFF; see [Small sprite numbers](graphics.md#small-sprite-numbers)) |
+| 0x083D86EC–0x0844AA7B | Sprite table (0x9000 pointers, up to 0x083FC6EB) and composition data (numbers 0–0xFFF at 0x083FC6EC–0x0841B579 (509 compositions), cars at 0x0841B57A–0x0844AA7A). For the contents of numbers 0–0xFFF, see [Small sprite numbers](graphics.md#small-sprite-numbers) | Confirmed |
 | 0x0844AA7C–0x0844E2CB | Course maps (4 × 0xE14) | Confirmed |
 | 0x0844E2CC–0x0845A91B | Code and tables for the course map screen (0x0844E2CC), Link, link error, opponent selection, shop, part prices, the entry of the chapter map (0x0845A814) and more | Confirmed (boundaries in [Boundaries between code and tables](#boundaries-between-code-and-tables)) |
 | 0x0845A91C–0x0852CB67 | Script and dialogue maps (3,072 maps at 0x0845AD24–0x0852CB67) | Confirmed |
@@ -68,12 +68,12 @@ Status: Confirmed.
 | 0x0864835C–0x0864895B | Instrument table (128 entries × 12 bytes) |
 | 0x0864895C–0x08648B07 | Drum kit instruments (keys 36 and up). Instrument 127 (type 0x80) points to 0x086487AC and is indexed by key × 12, so keys 0–35 overlap the end of the instrument table and key 36 onward is here. Points to 13 waveforms (0x0872EB5C–) |
 | 0x08648B08–0x08648B37 | Player table (4 entries) |
-| 0x08648B38–0x08648DF7 | [song header address, player number] × 88. Read by the sound driver (0x0863C080 and others). Unused numbers point to 0x08648DF8 (an empty song). That this is the song table is Speculative |
+| 0x08648B38–0x08648DF7 | m4a's song table (gSongTable): [song header address, player number, another u16] × 88. The 33 empty entries point to 0x08648DF8 (an empty song). Only the five m4a functions that play by song number read it (0x0863C058–0x0863C158; 0x0863C080 is a literal of 0x0863C058), and none of them is called = the game does not use it. Its contents are the 10 songs of the song table 0x080005A4 plus the 45 entries of the sound effect table 0x08000758 (with different numbering and players). Confirmed (see [Playback settings and instruments](text-and-script.md#playback-settings-and-instruments)) |
 | 0x08648DFC–0x087538AB | 73 waveforms (60 for the instrument table = 0x08648DFC–0x0872EB5B, 13 for the drum kit = 0x0872EB5C–0x087538AB), packed with no gaps |
 | 0x087538AC–0x08759CF3 | Song and sound effect data (tracks and headers; for example, the header of song 3 is at 0x08754F44) |
 | 0x0875A1A0–0x087FC89B | Rival AI tables. 44,356 bytes per character = start type (4) + line selection tables 1 and 2 (576 × 2) + table 3 (1,728) + braking (20,736) + corner (20,736). The order is IDs 14, 0, 1, 7, 8, 9, 10, 11, 5, 2, 3, 4, 12, 6, 13. The entry for ID 15 (0x08759FB8 + 15 × 0x18) points into the Thumb code and is not a table |
 | 0x0852CA74–0x0852CB67 | The last dialogue map (20 × 6) |
-| 0x087FDFD0–0x087FF1CF | Shape table for the overlap of the two cars (64 directions × 0x48). A 104 wide × 256 long rectangle (256 long is in units of twice the longitudinal position, where 0x20000 = one car length) rotated by each direction: [0] half width, [1] half length (bounding box), [2, 3] leftmost corner, [4, 5] rightmost corner, [6, 7] front corner, [8, 9] rear corner (all x, y). The values match the rotation (Confirmed). [10–17] are the slopes of the edges (× 65536) (Speculative). For how it is used, see [Overlap of the two cars in a corner](race-mechanics.md#overlap-of-the-two-cars-in-a-corner) |
+| 0x087FDFD0–0x087FF1CF | Shape table for the overlap of the two cars (64 directions × 0x48). A 104 wide × 256 long rectangle (256 long is in units of twice the longitudinal position, where 0x20000 = one car length) rotated by each direction: [0] half width, [1] half length (bounding box), [2, 3] leftmost corner, [4, 5] rightmost corner, [6, 7] front corner, [8, 9] rear corner (all x, y). The values match the rotation (Confirmed). [10–13] are the slopes dy/dx of the rectangle's edges and [14–17] their reciprocals dx/dy (both × 65536) (Confirmed): they match the slopes computed from the corner coordinates in all 60 diagonal directions 1–63 ([10] = the edge joining the left and front corners (a long edge), [11] = front to right (a short edge), [12] = a short edge, [13] = a long edge; parallel edges have the same value; the products with [14–17] are within 2% of 65536²). Example: direction 4 (22.5 degrees) has [10–17] = 2.414, −0.414, −0.414, 2.414, 0.414, −2.414, −2.414, 0.414. In the four straight directions (multiples of 16) the slopes are 0 or infinite, so the values mean nothing (0 or a large number). Only the collision routine 0x08638EB4 uses them, as "distance × value >> 16" with [10], [12], [13], [14], [16], [17] ([11] and [15] are never read; the other readers of the table, 0x08631D24–, 0x0863707C–, 0x08637D36–, 0x08637E56–, 0x0863801A and 0x086389FA–, use only [0]–[9]). For how it is used, see [Overlap of the two cars in a corner](race-mechanics.md#overlap-of-the-two-cars-in-a-corner) |
 | 0x087FF250–0x087FF25F | Four step handlers for motion scripts: 0x08639C30 (set a value), 0x08639BD0 (add), 0x08639D24 (ease toward), 0x08639E18 (set a position). Read by the routines that advance a motion script, 0x08639E58 and 0x08639F28 (0x08639EB4, 0x08639FD4) |
 
 ### Code at 0x0800CD38– and 0x0800D2CC–
@@ -86,13 +86,38 @@ a battle (0x08629EF0–0x08629F22) and called from the Thumb battle code.
 | Address | Stored at | Content |
 | --- | --- | --- |
 | 0x0800CD38 | 0x030066C8 | Highlights a menu row |
-| 0x0800CE1C | 0x030066E8 | Calls 0x080015B0 with 0x0600F850 and sets a flag to 1 (what the flag means is Not investigated) |
+| 0x0800CE1C | 0x030066E8 | Clears the dialogue box (calls the ROM copy of 0x080015B0 directly with 0x0600F850, filling 20 × 6 cells with 0xE001) and sets the flag 0x03004000 to 1 = the signal "remove the end-of-text marker (▼)" (notes below) |
 | 0x0800CE44 | 0x030066D0 | Removes the highlight from all rows |
 | 0x0800CF30 | 0x03006704 | Stores the name tag number at 0x03004004 (if 0, 0x0800CEDC removes the name tag) |
 | 0x0800CF48 | – | Draws the name tag (map 0x0800D024 + (number − 1) × 0x28). Called with `bl` from the message routines (0x08000D78, 0x08000E10) |
 | 0x0800D2CC | 0x030066F8 | Copies OBJ palette 0 from 0x0802D45C |
-| 0x0800D2FC | – | Blinking routine (a version that is not used anywhere) |
-| 0x0800D3AC | – | Blinking routine (shows sprite 0xFEB at (232, 152)). Used from 0x0800166C |
+| 0x0800D2FC | – | Blinking routine (a version that is not used anywhere; blinks the same 0xFEB at (120, 158) every 6 frames) |
+| 0x0800D3AC | – | The end-of-text marker routine (shows sprite 0xFEB = an 8 × 8 "▼" at (232, 152) = the lower right of the screen and blinks it every 8 frames). Created when the dialogue text has been drawn (0x0800165C) |
+
+- **The flag 0x03004000.** Confirmed (static analysis). Eight places read or
+  write it. Cleared when the dialogue text has been drawn (0x0800165C; the
+  marker routine 0x0800D3AC is created afterwards), when the marker routine
+  removes itself (0x0800D41C) and at the start of the unused blinking
+  routine (0x0800D344). Set to 1 by 0x0800CE1C (0x0800CE30), at the end of
+  the menu row highlight 0x0800CD38 (0x0800CE0C) and at the end of its undo
+  0x0800CE44 (0x0800CECC). Read by the marker routine 0x0800D3AC
+  (0x0800D3F4) and by 0x0800D2FC (0x0800D350); if it is not 0 (or, for
+  0x0800D3AC, when A is pressed), the routine removes itself and sets
+  0x03004000 back to 0.
+- Callers of 0x0800CE1C (all through 0x030066E8): the text wait (0x0862A88C)
+  when A or B is pressed after a text has fully appeared (0x0862A96A; clears
+  the box before the script moves on, 0x0862D69C), and the blinking after a
+  menu choice (0x0862AF24), after the chosen row has been highlighted and
+  restored every 4 frames with 0x030066C8 and 0x030066D0 for 0x20 frames
+  (0x0862AF70).
+- 0x080015B0 is the "clear the box" part of the dialogue text routine (see
+  [Dialogue text](text-and-script.md#dialogue-text)). Its last instruction
+  `str r5, [ip, #0x1c]` (r5 = 0) clears 0x03004044 (the voice and mouth
+  counter) when entered through the IWRAM copy, where ip = 0x03004028.
+  0x0800CE1C calls the ROM copy of 0x080015B0 directly, so ip is whatever
+  was left at that point (when the Thumb caller jumped to ARM), and 0 is
+  written to its +0x1C. Confirmed (instruction). What ip points to has not
+  been traced (Not investigated).
 
 ### Tachometer before the start
 
@@ -144,9 +169,30 @@ Status: Confirmed.
   - 0x0855562C (56): redraws background 7 (the routine that is never called
     in [256-color tile store](graphics.md#256-color-tile-store)). Table
     0x085557A8 (8 bytes) is used only by it
-  - Other fragments of 4–12 bytes (0x080A4504, 0x0854CEFC, 0x0854DCB8,
-    0x0854DDC0, 0x0854E6AC, 0x0854F92C). Some may be reached by jumps the
-    tracing tool cannot follow (such as calls through tables) (Speculative)
+  - Four other fragments of 4–12 bytes. Confirmed (static analysis):
+    - 0x0854CEFC, 0x0854DCB8: a small check that only sets r6 = 0 if the car
+      number is 7 or less and r6 = 1 if 8 or more. Versions of 0x0854CEAC
+      (Free Battle car selection: a saved car can be chosen if that save
+      exists) and 0x0854DC68 (Link battle car selection: only the car of the
+      save currently loaded can be chosen), right before them, that make all
+      saved cars unselectable.
+    - 0x0854DDC0: right after the end of mode 20 (`b 0x080002E8` at
+      0x0854DDBC). It calls 0x08556194 (link setup; the only other caller is
+      the Link screen 0x0844E658), clears SIOCNT and RCNT and moves to mode 8
+      (mode select). Probably left over from a path that returned from the
+      Link battle car selection to the mode select (Speculative: leftover).
+    - 0x0854F92C: the third entry of the routine that draws the points.
+      Against 0x0854F920 (BG 0x0600F000 + 0x6A; called by the garage V-blank
+      0x08000D40) and 0x0854F934 (the caller chooses the place; shop
+      0x084559A4), this version draws to BG 0x0600F800 + 0x6A and is never
+      called.
+  - Of the fragments that looked unreferenced, 0x080A4504 and 0x0854E6AC
+    are reached through tables. Confirmed (static analysis). 0x080A4504 is
+    the sixth entry of the dispatch in 0x080A44C0, which receives link data
+    (the type − 0x11 is clamped to 0–5 and used to jump with `add pc` into
+    the table at 0x080A44F0–): "do nothing" (`mov pc, lr`) for types 0x16
+    and above. 0x0854E6AC is state 1 of the state table (`add pc, r5, r4,
+    lsl #2`) of the garage car sprite routine 0x0854E698: "do nothing".
 - **Unused data**: 0x080285F0–0x08028AC3 (a 30 × 20 map of
   「データがありません。」 "There is no data." and the palette at 0x08028AA4).
 - Table area 0x0863DAC4–0x0864835B (277 addresses that are pointed to, and
@@ -154,9 +200,34 @@ Status: Confirmed.
   - There are several "blocks of constants" that consist only of addresses
     and are not pointed to from anywhere (0x0863DAC4–0x0863E347,
     0x08642908–0x08642AD7 and others). Addresses mentioned in the documents,
-    such as 0x0863E4AC, are copies inside these blocks. Probably literal
-    pools left by the compiler (Speculative; which functions they belong to
-    has not been determined).
+    such as 0x0863E4AC, are copies inside these blocks.
+  - **The blocks of constants are copies of the literals of the Thumb
+    functions (the constants read with `ldr rd, [pc, #…]`), in the order of
+    the functions.** Confirmed (static analysis). Lining up the literal
+    values of the Thumb code (0x08622C4C–0x0863DA1B) in address order and
+    matching them against the table area finds 33 stretches in the same
+    order, each matching a consecutive range of functions. The code always
+    reads its own literals, so the blocks are never read. The main ones:
+
+| Block | Matching words | Function range |
+| --- | --- | --- |
+| 0x0863DAC4–0x0863E347 | 412 of 545 | 0x08622C4C (battle start) – 0x086285E4 |
+| 0x0863E418–0x0863E88B (contains 0x0863E4AC) | 254 of 285 | 0x08629BD8–0x0862B3A8 |
+| 0x0863F408–0x0863F6E7 | 131 of 184 | 0x0862D3D0–0x0862EEC0 |
+| 0x086428D4–0x086429B3 (contains 0x08642908–) | 44 of 56 | 0x0862F2DC–0x086312A8 (rival AI) |
+| 0x08642A38–0x08642AD7 | 36 of 40 | 0x0863150C–0x08631FA8 |
+| 0x086432A8–0x086434EF | 125 of 146 | 0x0863295C–0x086338BC |
+| 0x08646E00–0x08647203 | 230 of 257 | 0x08637D14–0x0863A734 (animations, collision) |
+| 26 others (3–87 words); the last is 0x086480F8– | | 0x0863C290– (sound driver) |
+
+  - The words that do not match are constants of the same functions in a
+    slightly different order, such as jump table addresses inside a function
+    (for example 0x086256D8) and strings. Between the stretches lie the real
+    tables used by those functions (the opcode table 0x0863EEA8, the cost
+    table and others). → The table area is laid out as "for each range of
+    functions, an unused copy of the literals, then the tables of that
+    range" (probably the read-only data of each source file; Speculative:
+    how it came about).
   - Strings "542123" (0x0863DBE4) and "432123" (0x0863E3FC).
   - Small tables: 0x0863E648 (slot → person, 16 entries), 0x0863EAA8,
     0x0863EBC4, 0x0863F474 and 0x0863F480, 0x0863F4FC (positions of the
@@ -167,8 +238,9 @@ Status: Confirmed.
   - The last two: **0x08648084–0x08648113 = the source of the sound driver
     jump table** (36 entries; 0x0863B7B4 copies it to RAM 0x030079D0–) and
     **0x0864832C–0x0864835B = the table of extended music commands** (12
-    entries; [0] and [3] are the same; used by 0x0863D3A4. Probably m4a's
-    xcmd table; Speculative (name)).
+    entries; [0] and [3] are the same; used by 0x0863D3A4. m4a's xcmd table
+    gXcmdTable; Confirmed. See
+    [Sound driver part names](text-and-script.md#sound-driver-part-names)).
 - These three lists are tables of addresses made from the ROM, so they are
   not distributed.
 
@@ -179,24 +251,31 @@ Status: Confirmed.
 - The entry point is 0x080000C0. The bottom of the user stack is 0x03007F00
   (set at boot, 0x080000F0–).
 - At boot (0x08000128–) the 12 pieces below are copied to IWRAM. The
-  destinations are packed with no gaps and fill 0x03000000–0x0300207F. In some
-  cases more bytes are copied than the routine needs (the extra bytes are
-  probably unused; Speculative).
+  destinations are packed with no gaps and fill 0x03000000–0x0300207F.
+- **Every copy is larger than the code it holds, but the extra part is never
+  used.** Confirmed (static analysis). The extra part contains the start of
+  the next piece to be copied, routines that run from ROM, or data, and it is
+  never used at its IWRAM address. Method: from the entries (4-byte values in
+  the code area that point into a copy, and `add pc (rM), rN, #imm` after
+  `mov rN, #0x3000000`), ARM instructions were traced (branches and `add pc`
+  tables), and the last instruction reached or pc-relative load target was
+  taken as "the end of the used part". Nothing points or branches into the
+  extra part.
 
-| Destination | Source | Size | Content |
-| --- | --- | --- | --- |
-| 0x03000000 | 0x08000ADC | 0x100 | Interrupt entry |
-| 0x03000100 | 0x0802625C | 0x500 | Small sprite drawing |
-| 0x03000600 | 0x0800133C | 0x300 | Background drawing (race scenes, illustrations). Collects tile addresses in the list at EWRAM 0x02000000– |
-| 0x03000900 | 0x08000FFC | 0x200 | Copies the tiles in that list to VRAM by DMA during V-blank |
-| 0x03000B00 | 0x08000F10 | 0x200 | A version of the 256-color background loader that copies each tile only once (unused; see [256-color tile store](graphics.md#256-color-tile-store)) |
-| 0x03000D00 | 0x08001C08 | 0x200 | Battle message drawing (0x03000D7C = ROM 0x08001C84) |
-| 0x03000F00 | 0x0802F588 | 0x200 | 4bpp background (battle tiles) drawing |
-| 0x03001100 | 0x080266BC | 0x680 | Large sprite drawing |
-| 0x03001780 | 0x0800157C | 0x600 | Dialogue text drawing |
-| 0x03001D80 | 0x08001D4C | 0x100 | – |
-| 0x03001E80 | 0x08026D34 | 0x100 | Drawing of sprites with negative numbers (dispatched from 0x080260A0) |
-| 0x03001F80 | 0x08000E88 | 0x100 | 256-color background drawing (the base constant of the tile store is at 0x03001FF8) |
+| Destination | Source | Size | Used | Content | Unused extra part (ROM) |
+| --- | --- | --- | --- | --- | --- |
+| 0x03000000 | 0x08000ADC | 0x100 | 0xB0 | Interrupt entry | 0x08000B8C–0x08000BDB: the interrupt table and the V-blank handler that runs from ROM (0x08000BA4–) |
+| 0x03000100 | 0x0802625C | 0x500 | 0x460 | Small sprite drawing | 0x080266BC–0x0802675B: the start of the large sprite routine (copied separately to 0x03001100) |
+| 0x03000600 | 0x0800133C | 0x300 | 0x200 | Background drawing (race scenes, illustrations). Collects tile addresses in the list at EWRAM 0x02000000– | 0x0800153C–0x0800163B: 0x0800153C and 0x08001550 (run from ROM) and the start of the dialogue text routine |
+| 0x03000900 | 0x08000FFC | 0x200 | 0xD4 | Copies the tiles in that list to VRAM by DMA during V-blank | 0x080010D0–0x080011FB: routines that run from ROM |
+| 0x03000B00 | 0x08000F10 | 0x200 | 0xD8 | A version of the 256-color background loader that copies each tile only once (unused; see [256-color tile store](graphics.md#256-color-tile-store)) | 0x08000FE8–0x0800110F: 0x08000FE8 (run from ROM) and the start of 0x08000FFC |
+| 0x03000D00 | 0x08001C08 | 0x200 | 0x144 | Battle message drawing (0x03000D7C = ROM 0x08001C84) | 0x08001D4C–0x08001E07: the start of the piece copied to 0x03001D80 |
+| 0x03000F00 | 0x0802F588 | 0x200 | 0xB0 | 4bpp background (battle tiles) drawing | 0x0802F638–0x0802F787: routines that run from ROM (0x0802F638 is called by 0x080A51B0) |
+| 0x03001100 | 0x080266BC | 0x680 | 0x678 | Large sprite drawing | 0x08026D34–0x08026D3B: the start of the piece copied to 0x03001E80 (8 bytes) |
+| 0x03001780 | 0x0800157C | 0x600 | 0x594 | Dialogue text drawing | 0x08001B10–0x08001B7B: the dialogue display routine and others (run from ROM) |
+| 0x03001D80 | 0x08001D4C | 0x100 | 0xD4 | – | 0x08001E20–0x08001E4B: data |
+| 0x03001E80 | 0x08026D34 | 0x100 | 0x4C | Drawing of sprites with negative numbers (dispatched from 0x080260A0) | 0x08026D80–0x08026E33: routines that run from ROM (0x08026D80 is called by V-blank) |
+| 0x03001F80 | 0x08000E88 | 0x100 | 0x7C | 256-color background drawing (the base constant of the tile store is at 0x03001FF8) | 0x08000F04–0x08000F87: 0x08000F04 (run from ROM) and the start of 0x08000F10 |
 
 ## Code
 
@@ -378,10 +457,29 @@ Status: Confirmed (static analysis).
     0x081786DA (bytes 3 and 4 of the header).
     - The map should have 64 × 32 = 2,048 entries, but the next illustration
       starts at 0x081796DA, so the last entry (2 bytes) overlaps the start of
-      the next illustration's palette (value 0x18DF). The drawing routine
-      reads only "31 × 11 from the scroll position (31 × 13 in mode 32)", so
-      whether it ever reaches the bottom-right corner is Not investigated.
-      Confirmed (overlap) / Not investigated (effect).
+      the next illustration's palette (value 0x18DF). **The last entry (the
+      2048th, at the bottom right) is never read, so there is no effect.**
+      Confirmed (static analysis). The drawing routine reads "11 rows (13 in
+      mode 32) from the scroll row, 31 entries per row from the scroll
+      column", stepping by the row width (64). Reaching the last entry (row
+      31, column 63) would need a vertical offset of 20 rows (160 pixels) or
+      more and a horizontal one of 97 columns or more, or the like.
+      - Races: only the scene before the start (0x08634C18; 0 → 160 pixels)
+        sets the vertical offset 0x03006A0C to a nonzero value, and then the
+        horizontal offset is 0 (cleared at the animation start 0x0863A9FC) →
+        it reads up to rows 20–30, columns 0–30 (at most entry 1950). The
+        other scenes have a vertical offset of 0, and the scenes that use the
+        empty illustration scroll at most 560 pixels (70 columns) → at most
+        entry 740 (entry 989 even with the broken value of the unused scene 8
+        of 'O').
+      - Script: where opcode 41 sets image B to 0, the offsets are horizontal
+        0 and vertical 136 (13 rows in mode 32) → rows 17–29 (at most entry
+        1886). Opcode 71 uses vertical 0.
+      - Note: the 30 × 30 image of the scene before the start (animations 72,
+        83, 93, 103) also reads row 31 (outside the image) at a vertical
+        offset of 160, but that row is hidden behind the frame at the bottom
+        of the screen (BG0; see
+        [Course map screen](graphics.md#course-map-screen)).
 - Data probably not used in normal play. Confirmed (no pointers, never
   reached) / Speculative (unused):
   - 0x087FF274–0x087FF50F (668 bytes): the same sequence as the preceding

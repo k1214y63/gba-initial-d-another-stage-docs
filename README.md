@@ -7,8 +7,10 @@ Technical documentation and a telemetry script for *Initial D: Another Stage*
 
 ## Version
 
-1.0. The documents were translated from the author's Japanese research
-notes. Corrections and additions are welcome (see Contributing).
+1.1 (see [CHANGELOG.md](CHANGELOG.md)). The documents were translated from
+the author's Japanese research notes, which are included in
+[japanese/](japanese/README.md). Corrections and additions are welcome (see
+Contributing).
 
 ## Contents
 
@@ -18,15 +20,16 @@ notes. Corrections and additions are welcome (see Contributing).
 | [docs/ram-map.md](docs/ram-map.md) | EWRAM and IWRAM variables, stack and interrupts |
 | [docs/sram-map.md](docs/sram-map.md) | Layout of the save data (32 KB SRAM), save and load routines |
 | [docs/data-structures.md](docs/data-structures.md) | Runner and battle structs, car tables, parts, course records, character numbers and tables |
-| [docs/race-mechanics.md](docs/race-mechanics.md) | Ratings, start, straights, menu time limits, line selection, braking sections, corners, commands, rival AI, win and loss, points, level |
+| [docs/race-mechanics.md](docs/race-mechanics.md) | Ratings, start, straights, menu time limits, line selection, braking sections, corners, commands, rival AI, Link battle races, win and loss, points, level |
 | [docs/story.md](docs/story.md) | Screen modes (mode select, Link battles), a story day (garage, phone, challenges), hidden character conditions, flags, the development menu |
-| [docs/text-and-script.md](docs/text-and-script.md) | Dialogue text and character tables, the 74 script opcodes, battle messages, music and sound effects |
+| [docs/text-and-script.md](docs/text-and-script.md) | Dialogue text and character tables, the 74 script opcodes, battle messages, music and sound effects, sound driver (m4a) part names |
 | [docs/graphics.md](docs/graphics.md) | Sprite drawing and numbers, dialogue faces and name tags, cars and tire close-ups, screen images, the 256-color tile store, illustrations, the course map screen, course scenes |
 | [docs/known-bugs.md](docs/known-bugs.md) | Bugs and possible bugs in the original game |
 | [docs/glossary.md](docs/glossary.md) | Japanese–English glossary used throughout the documents |
 | [data/cars.csv](data/cars.csv) | Car values (character cars and story base) |
 | [data/parts.csv](data/parts.csv) | Tuning part names, prices, effects and the chapter where each becomes available |
 | [tools/telemetry.lua](tools/telemetry.lua) | mGBA script that shows the race state while playing |
+| [japanese/](japanese/README.md) | The original Japanese documents (日本語版). The same content as `docs/` and `data/`, which were translated from them |
 
 ## Key findings
 
@@ -128,7 +131,7 @@ verify each item independently.
 
 ## License
 
-- Documentation (`README.md`, `docs/`, `data/`): [CC BY-SA 4.0](LICENSE).
+- Documentation (`README.md`, `docs/`, `data/`, `japanese/`): [CC BY-SA 4.0](LICENSE).
   Code snippets inside the documents are covered by the same license.
 - Tools (`tools/`): [GPL-3.0-or-later](tools/LICENSE).
 
