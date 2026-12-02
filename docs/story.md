@@ -42,17 +42,17 @@ Status: Confirmed.
 | 20 | 0x0854DCC4 | **Link battle car selection** (car selection set C; song 7). Confirming goes to mode 26 (0x0854E364; stores the car at 0x03004A20) |
 | 21 | 0x0844E61C | **Link** (connecting the link cable. Routine 0x0844F26C; song 7. Text 「GBA専用通信ケーブルをつないで、電源を入れてください。」 "Connect the GBA link cable and turn the power on." and images for 1P and 2P). B goes to mode 8; when the data exchange is done, mode 20 (0x0844F3E4, 0x0844F460) |
 | 22 | 0x084501A8 | Free Battle opponent selection |
-| 23 | 0x0853BC24 | Story result screen (photo of the course and the records). Adds to the battle records, points and level (0x0853FDF8–) |
+| 23 | 0x0853BC24 | Story result screen (photo of the course and the records; song 9. First calls the result screen initialization 0x08540B10). Adds to the battle records, points and level (0x0853FDF8–) |
 | 24 | 0x080A4190 | Free Battle battle. Goes to mode 28 when it ends |
 | 25 | 0x080A4210 | **Link battle**. Exchanges the data of the two cars before the race (0x080A4290). Goes to mode 33 when it ends (0x080A4274) |
 | 26 | 0x080AD5AC | **Link battle course selection** (`and #3`; 0x080AD818 and 0x080AD880 check that the received course is below 4; song 7). A or START goes to mode 25 (0x080AD6F8; the other path, 0x080AD8C4, also goes to 25), B to mode 20 (0x080AD720) |
 | 27 | 0x084501A8 | The same routine as the Free Battle opponent selection (mode 22). On confirming, there is a branch that goes to mode 18 for 22 and to mode 26 otherwise (0x0845402C), but nothing (script or code) requests 27 (Speculative: unused) |
-| 28 | 0x08540940 | Free Battle result screen (song 9; 0x08540B20). Adds to the battle records (0x085409DC–), saves (the save slot for a saved car, the header for a normal car; 0x08540950–) and goes to mode 8 |
+| 28 | 0x08540940 | Free Battle result screen (song 9; 0x08540B10). Adds to the battle records (0x085409DC–), saves (the save slot for a saved car, the header for a normal car; 0x08540950–) and goes to mode 8 |
 | 29, 42 | 0x08540D28 | Entry of the garage time. Nothing requests 42; probably unused (Speculative) |
 | 30 | 0x0854FAF0 | Screen that shows the story battle records of the slot in 0x03004A80 (0x08550318–; the background is a 256-color photo; see [256-color tile store](graphics.md#256-color-tile-store)). Entered from the phone; goes to mode 43 when done |
 | 31 | 0x084542C4 | Shop |
 | 32 | 0x080A3600 | **Dialogue screen with an illustration**. The same script screen as mode 2 (0x0809D34C), but BG1 is also shown (DISPCNT 0x1740; mode 2 uses 0x1540). The background is drawn with 13 rows only in this mode (`cmp #0x20` at 0x08001354, 0x08001460, 0x08001060). The script shows the image with opcodes 41 and 71 right after opcode 10(32) and returns with opcode 10(2) after the dialogue. Five places in the main story: chapter 5 (0x0846F9A4, 0x0846FF3C), chapter 6 (0x0847A5A4), chapter 12 (0x08495778) and chapter 19 (0x084B0F6C; the scene with Nakazato and Seiji). Five more in the development script. Goes to the mode in 0x030044EC when done |
-| 33 | 0x08540074 | **Link battle result screen** (reads SIOCNT 0x04000128; 0x08540180– adds to the battle record 0x03004A00). "Once more" goes to mode 20, quitting to mode 8. It sends the player's choice as 0x0C / 0x0D (0x085403D8–) and branches the same way on the value received from the other side (0x08540250–) |
+| 33 | 0x08540074 | **Link battle result screen** (song 9; 0x08540B10. Reads SIOCNT 0x04000128; 0x08540180– adds to the battle record 0x03004A00). "Once more" goes to mode 20, quitting to mode 8. It sends the player's choice as 0x0C / 0x0D (0x085403D8–) and branches the same way on the value received from the other side (0x08540250–) |
 | 34 | 0x0844F73C | **Link Error** (「通信エラーです。本体の電源、通信ケーブルの接続を確認してください。モードセレクト画面に戻ります。」 "Communication error. Check the power and the link cable connection. Returning to the mode select screen."). Routine 0x084500C4. Entered through 0x0800046C (jumped to by the Link routine 0x0844F568 and the communication routine 0x08556350; it resets the stack and sets mode 34). Goes to mode 8 when done |
 | 36 | 0x0854E5C0 | Garage (song 11) |
 | 37 | 0x080A365C | Ends the garage time |
@@ -60,6 +60,12 @@ Status: Confirmed.
 | 41 | 0x08540D6C | Rings a challenge call at once, without checking the challenger |
 | 43 | 0x080979F4 | The same routine as the phone (mode 15). Used when returning from the battle record screen (mode 30), which is entered from the phone (0x0854FB58). **It skips the slide-in of the phone sprite**: the sprite motion (0x08097C4C–) normally waits for the fade to end (0x030044E4), subtracts the speed (+0x40) from x every frame while also subtracting 0x4000 from the speed, and stops at 152 when x reaches 152 (0x980000) or less (sliding in from the side). For 43 it places x = 152 at once and moves to the next state |
 
+- Result screen initialization 0x08540B10 (called only by modes 23, 28 and
+  33): 0x080A5188 (screen initialization; 0x0802F2DC frees all 19 slots of
+  the routine table 0x03002080–) → 0x0863DAAC (stops all four music
+  players) → 0x0800055C(9) (song 9). → Every result screen plays song 9, and
+  the battle sprites ("Win", "Lose" and others) do not remain on the result
+  screen.
 - Where every one of the 44 screens (0–0x2B) leads is known. Script opcode 10
   requests 29 (70 places), 1 (28), 3 (21), 31 (12), 32 (10), 2 (6), 5 (2)
   and 7 (2).
@@ -109,6 +115,9 @@ Status: Confirmed (static analysis). Not confirmed in an emulator.
 - The cursor of set C is 0–10 (8 normal cars and 3 saved cars). Whether a car
   can be chosen is decided at 0x0854CEAC (see
   [Car selection screen](graphics.md#car-selection-screen)).
+- What is exchanged during the race (position and speed are not exchanged;
+  each GBA computes the race with itself as the player) is in
+  [Link battle races](race-mechanics.md#link-battle-races).
 
 ## Script and screen changes
 
@@ -172,13 +181,41 @@ Status: Confirmed.
 2. **Mode 29** (0x08540D28): sets 0x03004A5C = 6. If 0x03004A10 is 0 or more
    (a challenger was chosen), it runs the challenge call screen (0x08541E4C)
    and then goes to mode 6. If −1, it goes to mode 6 at once.
-3. **Mode 6** (0x0801F55C): if the auto save option is ON (0x030044CE = 0),
-   bit 0 of [0x02032004] (SRAM usable) is set and the current save slot
-   number 0x03004060 is not 0, it calls the save routine 0x0801B528 directly
-   and goes to mode 36. If the number is 0, mode 35. → **With auto save ON,
-   the game saves automatically every time the garage time begins** (that
-   no confirmation appears on screen is Speculative). Auto save is OFF when
-   the save has been initialized (see [Header](sram-map.md#header-shared-by-all-slots)).
+3. **Mode 6** (0x0801F55C–0x0801F5E0): on entry it clears 0x03004A60 (the
+   garage cursor) and 0x0300405C. If the auto save option is ON
+   (0x030044CE = 0), bit 0 of [0x02032004] (SRAM usable) is set and the
+   current save slot number 0x03004060 is not 0, it calls the save routine
+   0x0801B528 directly, sets 0x0300405C = 1 and goes to mode 36. Otherwise
+   it also goes straight to mode 36 (mode 35 if the number is 0). Either way
+   it moves on at once, without waiting a frame. → **With auto save ON, the
+   game saves automatically every time the garage time begins.** Auto save is
+   OFF when the save has been initialized (see
+   [Header](sram-map.md#header-shared-by-all-slots)).
+   - **No confirmation screen appears.** Confirmed (static analysis). The
+     save routine 0x0801B528 draws nothing: it lays out the RAM values in
+     EWRAM 0x02030000–, copies the name image by DMA, runs 0x0801B50C (an
+     8-word copy) and the checksum 0x0801B4C8, and writes SRAM with
+     0x0863DA88 → Thumb 0x0863D630 (write 0x0863D55C and verify 0x0863D5CC,
+     up to three times).
+   - **The garage shows an "auto save complete" banner.** Confirmed (static
+     analysis; checked by rendering). State 0 (0x0854F6D8) of the sprite
+     routine 0x0854F6B8, placed by the garage initialization (0x0854E628),
+     checks 0x0300405C. If it is 1, it waits for the fade to end
+     (0x030044E4 = 0), clears 0x0300405C and shows sprite 0xFF9 (a green
+     banner reading 「オートセーブ完了」 "Auto save complete"; 240 × 16
+     pixels) at (120, 120), across the full width at screen y 112–127
+     (state 3). If it is 0, the menu starts at once (state 1). State 3
+     (0x0854F8A8) removes the banner and goes to state 1 after 118 frames
+     (0x76; about 2 seconds) or when a button is pressed (0x030044AE not 0).
+     While the banner is shown, the menu cannot be used, and the menu does
+     not react in the frame in which a button removes the banner.
+   - Only 0x0801F568, 0x0801F5B0 and 0x0854F6D8 read or write 0x0300405C.
+     A manual save (mode 10) shows no banner.
+   - 0x0300405C is set to 1 without checking the return value of the save
+     routine (r4 = 1 on success). → Even if all three writes to SRAM fail
+     verification, "Auto save complete" is shown. Confirmed (static
+     analysis). (Mode 6 checks the SRAM-usable bit 0 first, so this normally
+     does not happen.)
 4. **Mode 36** (0x0854E5C0) = garage: shows the player's car and plays song
    11. Menu (cursor 0x03004A60, 0x0854F734–; the text
    「携帯電話・カスタム・ドラテク・SAVE/LOAD・EXIT」 "Cell phone, Custom, Driving
@@ -233,17 +270,72 @@ Status: Confirmed.
   probably the sound while waiting for the person to answer, Speculative;
   played by sprite 0x08098638 and stopped by 0x080986F0).
 - **The standard phone reply 0x0852AD50**: the initial value of 0x030067B4
-  and of the per-slot phone scripts (0x03006770) (new game initialization
-  0x0862A028). It contains placeholder texts that branch on the person
+  and of the per-slot phone scripts (0x03006770) [0]–[6] (new game
+  initialization 0x0862A028). It contains placeholder texts that branch on the person
   being called (0x030067A4): 「相手が不明です。」 "Unknown person.",
   「拓海との電話」 "Call with Takumi", 「池谷との電話」 "Call with Iketani",
   「中里との電話」 "Call with Nakazato" … 「慎吾との電話」 "Call with Shingo"
   (8 people). In normal play the phone and challenge scripts are registered
   (0x084D5FDC) before the first garage time (chapter 1, 0x08460FB8) and
   0x030067B4 becomes 0x084D7D44, so it never appears. Confirmed (static
-  analysis). It would probably appear if the garage time were entered without
-  the registration, through 「フル装備」 "Full equipment" in the development menu
-  (Speculative; not confirmed in an emulator).
+  analysis).
+- How to make the standard reply appear with the development menu (see
+  [Development menu](#development-menu)). Confirmed (static analysis). Not
+  confirmed in an emulator.
+  - 「フル装備」 "Full equipment" (0x0845AAEC–0x0845AC20: points + 50000 →
+    opcode 10(7) name entry → 12 driving techniques → opcode 10(5) car
+    selection → opcode 35(0–7) → opcode 10(31) shop → opcode 10(29) garage
+    time → jump 0x0845A91C) passes neither the registration 0x084D5FDC nor
+    opcodes 34, 38, 72 or 24. → When the garage time begins, 0x03006770 and
+    0x030067B4 still hold the values from the script initialization. But the
+    phone book 0x03006754 is 0 (both 0x085560B4 in "start from the
+    beginning" and 0x0862A028 clear it), so the list of the phone screen
+    (0x08097AC4–0x08097C10, count at +0x5C) is empty and 0x08097CA8 goes to
+    state 9 (0x08097EF0; A, B or START plays sound effect 3 and returns to
+    mode 36). → **"Full equipment" alone does not let the player make a
+    call, so the standard reply does not appear.**
+  - Use 「全携帯番号取得全技取得」 "Get all phone numbers and all
+    techniques" on page 2 of the main menu first (opcode 24 adds six people
+    to the phone book; nothing is registered), then enter the garage time
+    with "Full equipment" and call someone. If there is no appointment
+    (0x030067B0 = −1) and that person has not been called today,
+    0x0862A5EC sets 0x03006790 = 0x03006770[slot] (= 0x0852AD50) and
+    0x030067A4 = table 0x0863E648[slot] (slot → person number × 16). → The
+    standard reply shows 「池谷との電話」 "Call with Iketani" (32),
+    「中里との電話」 "Call with Nakazato" (128), 「須藤との電話」 "Call with
+    Sudo" (96), 「啓介との電話」 "Call with Keisuke" (64) or 「沙雪との電話」
+    "Call with Sayuki" (176) and ends with opcode 26. The same happens in the
+    garage time after 「携帯電話テスト」 "Cell phone test" in the test menu
+    (it only adds to the phone book with opcode 24 and sets a challenger
+    with opcode 25; no opcode 34).
+  - 「相手が不明です。」 "Unknown person.": when there is an appointment
+    (0x030067B0 ≠ −1), 0x03006790 = 0x030067B4 (= 0x0852AD50) and
+    0x030067A4 is not changed. 0x030067A4 is set only in the case above in
+    0x0862A5EC and is 0 after the script initialization. The development
+    "CPU battle" (0x0851F170–0x0851F28C: opcode 33, opcode 68, opcode 10(1))
+    sets 0x030067B0 = slot with opcode 68 (table 0x0863E8AC: character ID →
+    slot) and does not clear it with opcode 32. → After a CPU battle, a call
+    made in the garage time with a filled phone book takes the 0x030067B4
+    side, and if no call of the kind above has been made before,
+    0x030067A4 = 0 gives "Unknown person.".
+- **Slot 7 (Shingo) of the phone script table gets no initial value.**
+  Confirmed (static analysis). 0x0862A028 stores 0x0852AD50 only in
+  0x03006770 [0]–[6] (seven stores, 0x0862A0D0–0x0862A0F8) and not in [7]
+  (0x0300678C; no instruction points to 0x0300678C directly). Shingo (person
+  12) is slot 7 in table 0x0863E88C (person number → slot). The save and
+  load of the script state (0x0862A260, 0x0862A3C0) copy all eight slots. In
+  normal play the registration 0x084D5FDC sets [7] = 0x084D7570 before the
+  first garage time, so there is no effect.
+  - Calling Shingo through the development menu sets 0x03006790 = [7].
+    After power-on (and after a soft reset) it is 0 because IWRAM is
+    cleared (0x0802604C), so no script runs. With 0x03006790 = 0,
+    0x030067AC (the value the script last stopped with) = 29 (opcode 10(29)
+    of "Full equipment") and 0x0300675C = 0, 0x0862A688 calls 0x03006700
+    (0x08029030) with value 2 and returns (no dialogue). Confirmed (static
+    analysis). After that the game probably returns to mode 36 (garage),
+    stored earlier by the phone screen (Speculative; the screen flow has not
+    been traced to the end). After loading a save (RAM is kept even after
+    returning to the title), [7] holds the value from that save.
 
 ### Challenge calls
 
@@ -336,7 +428,9 @@ Status: Confirmed.
      Three instructions in it are mistyped, so it does not clear the installed
      parts and the experience remainder, and fills the Free Battle records of
      the saved car with the experience remainder. The experience remainder is
-     always 0, so only the installed parts are actually affected (bug 8 in
+     always 0, so only the installed parts are actually affected: when there
+     is no save data, the previous playthrough's parts take effect from the
+     first battle of the new game (Iketani in chapter 0) (bug 8 in
      [known-bugs.md](known-bugs.md)).
   2. Script initialization (0x0862A029).
   3. If there is no save data (`[0x02032004] & 0xE` is 0), the main script
@@ -841,7 +935,8 @@ Status: Confirmed.
   shop category and give 50000 points. "All driving techniques" includes the
   FF-only 21 and 23 (in normal play only the EG-6 learns them). The phone
   book only gets its bits set; the challenge and phone scripts (opcodes 38,
-  34) are not registered.
+  34) are not registered (for the standard reply that appears if a call is
+  made in this state, see [Phone](#phone)).
 
 **Part selection (8 pages, 0x0851D5B4–0x0851D74F)**: each target script sets
 the chapter number (0x03004838) right after it, which identifies the chapter.

@@ -546,7 +546,7 @@ animation number]. The routine that steps through the records is 0x08622E04.
 | Type | Role | Handlers |
 | --- | --- | --- |
 | 0x00, 0x09, 0x11, 0x19 | Scene before the start (shows the two cars; the per-frame animation handler 0x08634C18 normally takes 120 frames) | 0x086236A4 / 0x086236D0 |
-| 0x01, 0x0A, 0x12, 0x1A | Scene that lines up the two cars. The countdown (sprite 0x080AF16C driven by animation 0x08634CE8), the player's RPM control and the engine sound (sprite 0x0853A948). Waits until 0x0300464C becomes 0 (see [Start sequence](race-mechanics.md#start-sequence)) | 0x0862323C / 0x08623250 (both empty) |
+| 0x01, 0x0A, 0x12, 0x1A | Scene that lines up the two cars. The countdown "5, 4, 3, 2, 1, GO" (sprite 0x080AF16C driven by animation 0x08634CE8), the player's RPM control and the engine sound (sprite 0x0853A948). Waits until 0x0300464C becomes 1 (see [Start sequence](race-mechanics.md#start-sequence)) | 0x0862323C / 0x08623250 (both empty) |
 | 0x02, 0x0B, 0x13, 0x1B | Start (length 200. The top speed stays at the initial value 0xF9C00, so there is no cap). The rival's start type, both cars' acceleration and the message of the start check | 0x0862378C / 0x08623874 |
 | 0x03, 0x0C, 0x14, 0x1C | Line at the start (line 0 or 1, depending on whether the rival is ahead) and position update | 0x08623950 / 0x086239A0 |
 | 0x04, 0x0D, 0x15, 0x1D, 0x05 (Akina only) | Position update (rest of the start) | 0x08623A4C / 0x08623A70, 0x086239E4 / 0x08623A08 |
@@ -726,8 +726,25 @@ Status: Confirmed.
 | Irohazaka | '!': after corner 2 (right, 'D') | '$': after corner 8 (left, 'C') |
 
 - Animation 0x2E ('!', '#') follows a right corner and 0x2F ('$') a left
-  corner (in all eight places). Probably the direction of the background
-  matches the previous corner (Speculative).
+  corner (in all eight places; the record types '!' '#' and '$' in the data
+  decide this).
+- **The two animations differ only in the overlaid white light (mirrored)
+  and the direction it scrolls; the background (image A) is the same.**
+  Confirmed (static analysis; rendering).
+  - Scene tables 0x086462B0 (0x2E) and 0x086462D4 (0x2F). All eight places
+    use scene 0 (scene 1 is an empty scene with 0 for both images A and B
+    and is unused). Motion 7, drawing method 3 (battle tiles; only the
+    offset of image B is set).
+  - Image A is the same 0x081CEE66 (60 × 10; blue scenery streaming by) and
+    does not move. Image B is 0x081CF5F2 for 0x2E (a white light on the
+    left, with a jagged right edge) and 0x081CF33A for 0x2F (a white light
+    on the right, with a jagged left edge), mirror images of each other
+    (30 × 11).
+  - Horizontal offset of image B: 0x2E starts at 0 and adds +20 every frame
+    (the light moves left); 0x2F starts at 240 and adds −20 (it moves
+    right). It repeats with a width of 240.
+  - → The direction in which the light moves matches the direction of the
+    previous corner. Confirmed (data and code) / Speculative (intent).
 
 ### 'G'–'L': menus at the corner entry
 
@@ -829,8 +846,28 @@ Status: Confirmed.
     corners 5, 6 and 12 on Myogi and corners 4 and 5 on Akagi), the version
     for the same direction as ',' is shown.
   - This does not affect the race (speed, position, result, rival AI).
-    Confirmed. How it looks has not been checked (Speculative). Whether it is
-    intentional cannot be decided, so it is not treated as a bug.
+    Confirmed. Whether it is intentional cannot be decided, so it is not
+    treated as a bug.
+  - **Within a scene, the picture is consistent.** Confirmed (static
+    analysis; rendering). Each version pairs the scrolling of the scenery
+    with the direction of the cars. The first version (even animations 54,
+    56, 58, 60; table 0x08644DB0) starts at horizontal offset 480 and adds
+    −10 every frame (the scenery moves right), and 0x08635480 sets the car
+    direction from table 0x08646360 (+0x14 = 0x30 = direction 48, facing
+    left). The second version (odd 55, 57, 59, 61; table 0x08644F48)
+    starts at 0 and adds +10 (the scenery moves left), with table 0x08646378
+    (0x10 = direction 16, facing right; 0x086354B0). The image is the road
+    seen from the side (90 × 10; trees and a guardrail), and each scene
+    chooses a different pair of images for the two versions.
+  - Straight records and the direction of the next corner (four courses):
+    all 13 ')' are followed by a left corner, all 5 '+' by a left corner,
+    all 12 ',' by a right corner, and '*' by a right corner 17 times and a
+    left corner 8 times. → ')' (first version = facing left) and '+'
+    (second version because of the mix-up = facing right) both come before
+    a left corner, yet the cars face opposite ways. However, '*' also uses
+    the right-facing version in the 8 places before a left corner, so "match
+    the direction of the next corner" is not followed consistently in the
+    data either.
 
 ### Common record lists
 
@@ -1044,11 +1081,47 @@ layout: **[battles, wins, losses, battles without a result]**.
   screen was reached".** The story records have no code that adds to the
   fourth field, so it is always 0.
 - The result is cleared to 0 by the battle setup and set to 1 or 2 by the
-  goal routine (see [Win and loss](race-mechanics.md#win-and-loss)). Only the
-  records after the goal end the battle screen, so in normal play the result
-  screen is never reached with a result of 0, and the fourth field probably
-  never increases (Speculative). No screen shows it either, so it is
-  probably an unfinished field for "draws" (Speculative).
+  goal routine (see [Win and loss](race-mechanics.md#win-and-loss)). **In
+  normal play there is no way to reach the result screen with a result of 0,
+  so the fourth field never increases.** Confirmed (static analysis):
+  1. Only the end of the battle screens (mode 1 0x080A3EB0, 24 0x080A4190,
+     25 0x080A4210; at 0x080A3F38, 0x080A41E8, 0x080A4274) moves to the
+     result screens (modes 23, 28, 33) (the whole ARM range was searched for
+     `mov rN, #0x17 / #0x1C / #0x21`; the 0x1C at 0x080A4790 is a link data
+     type. The values requested by script opcode 10 do not include 23, 28 or
+     33).
+  2. The three battle screens call 0x080A51A8 (which clears the result) at
+     the start, repeat every frame until the mark that ends the screen,
+     0x030027B0, is set, and then move to the result screen.
+  3. Eight instructions in the whole ROM write 0x030027B0: 0x0800048C
+     (clears it), 0x080004BC (sets it; called from load 0x080B1100, Link
+     battle car selection 0x0854DE8C and the garage 0x0854F8F4), the save
+     screen 0x0801F46C, the end of a fade 0x08028BD0 (only when fade +0x10
+     is 1), the data exchange before a Link race 0x080A44A8 (to leave its
+     small loop 0x080A4290; it is cleared again with 0x0800048C afterwards)
+     and the script stop 0x0862A520, 0x0862A548.
+  4. Four routines set fade +0x10 to 1: 0x08028EF0, 0x08028F00, 0x08028F54
+     and 0x08029038 (0x08029030). Only 0x08028F54 is called from battle
+     code, and only by the last record of a course (0x08628670 →
+     0x0863DA0C). 0x08028F00 (48 places) and 0x08028EF0 (9 places) are
+     called by menus, result screens and the like, not by battle code.
+     0x08029030 is used only as the script stop routine (0x03006700), and
+     the script does not run during a battle. Nothing holds the three as
+     values either.
+  5. 0x0844E2CC, called by the story and Free Battle loops, is the MAP
+     display (when 0x030047C0 ≠ 0 it draws the course map, waits for A, B,
+     SELECT or START, sets 0x030047C0 = 0 and 0x030047C4 = 2 and returns)
+     and does not end the screen.
+  6. Before the last record is reached, the goal animation that decides the
+     result has always ended (see
+     [Win and loss](race-mechanics.md#win-and-loss)). → The result is always
+     1 or 2 when the result screen is reached.
+  7. A link error goes to mode 34 (Link Error) through 0x0800046C, not
+     through the result screen. A soft reset goes to the title.
+  - No screen shows it either, so it is probably an unfinished field for
+    "draws" (Speculative: intent) (among the sprites after the goal there is
+    also an unused "Draw", 0xFD4; see
+    [Win and loss](race-mechanics.md#win-and-loss)).
 - Reads and writes of the fourth field: only 0x08540A98 and 0x08540234 add
   to it. It is cleared by the initializations (0x0854D318–, 0x0855608C–,
   0x0854D51C–, 0x0801B33C–, 0x08025B24–). It is copied as it is by saving and

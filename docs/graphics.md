@@ -56,36 +56,71 @@ Status: Confirmed.
 
 ### Small sprite numbers
 
-Status: Confirmed.
+Status: Confirmed (static analysis; rendering).
 
-The numbers that are known.
+- Every number 0x000–0xFFF of the sprite table 0x083D86EC was followed
+  (grouped into ranges that point to the same composition), and every number
+  with an image of its own was rendered. "Used by" lists what was found by
+  searching the whole ROM for instructions that build the number (immediates
+  and literals in ARM and Thumb, including combinations of two or three
+  instructions such as mov → add/orr). "–" means nothing was found
+  (probably unused).
+- The compositions are at 0x083FC6EC–0x0841B579 (509 of them). The highest
+  tile number used by a composition is 0x4D40 (19776), and the tile store
+  ends exactly at 0x083048EC (the start of the large sprite tiles). Among
+  0–0x4D40, 33 tiles are used by no composition (see
+  [Overview](rom-map.md#overview)).
 
-| Number | Content | Document |
+| Number | Content | Used by / document |
 | --- | --- | --- |
 | 0x10–0x1FA | Dialogue faces (number ÷ 16 = set) | [Dialogue faces and name tags](#dialogue-faces-and-name-tags) |
-| 0x200 | A small mark of about 24 × 40 pixels with the characters 「店長」 "manager" (what it is used for is Not investigated) | Same |
-| 0x370 + person | The caller on the challenge call screen (0x370 + 0x03004A10 − 1; 0x08541CA4) | Same |
-| 0x400–0x405 | Have images. 0x404 and 0x405 are the snowflakes of the snow and wind-blown snow (script opcodes 61, 66) | [Snow and wind-blown snow](text-and-script.md#snow-and-wind-blown-snow) |
+| 0x1FB–0x301 (including 0x200) | No image of their own; all point to the composition of 0x301 (0x08407246; color numbers 1–8) = a small face with a 「店長」 "manager" name tag. This is also why Takumi casual expressions 1 and 2 and Seiji casual become this mark | No instruction or table that builds 0x200 or 0x301 was found. Confirmed (not found) / Speculative (unused). See [Faces not shown in normal play](#faces-not-shown-in-normal-play) |
+| 0x301–0x306 | Six small faces with name tags (0x301 manager, 0x302 Takumi, 0x303 Iketani, 0x304 Kenji, 0x305 Itsuki, 0x306 Natsuki) | – (nothing points to them) |
+| 0x307–0x30C | Four hand-shaped marks (0x309, 0x30A, 0x30B, 0x30C; 0x307 and 0x308 are the same as 0x309) | – (nothing points to them) |
+| 0x371–0x377 (0x370 + rival) | Name bands of the rivals (池谷浩一郎 Koichiro Iketani, 中里毅 Takeshi Nakazato, 須藤京一 Kyoichi Sudo, 高橋啓介 Keisuke Takahashi, 真子&沙雪 Mako & Sayuki, 真子&沙雪 Mako & Sayuki, 庄司慎吾 Shingo Shoji) | The challenge call screen (0x370 + 0x03004A10 − 1; 0x08541CA4) and the phone screen (0x0809801C–0x0809831C) |
+| 0x380 (also 0x378–) | A circled S mark | The phone screen (0x08098370) |
+| 0x400–0x403 | Images of a few snow grains (0x400 has 8 grains in 32 × 32, and so on) | – |
+| 0x404, 0x405 | Snowflakes of the snow and wind-blown snow (0x404 = a 2 × 2 pixel grain, 0x405 = a single pixel; color number 116) | Script opcodes 61, 66 ([Snow and wind-blown snow](text-and-script.md#snow-and-wind-blown-snow)) |
 | 0x406–0xBDF | No images (all the same composition as 0xBE0) | – |
 | 0xBE0–0xC5F | Tires of the tire close-ups (0xBE0, 0xC00, 0xC20, 0xC40 + car × 4 + frame) | [Tire close-ups](#tire-close-ups) |
 | 0xD80–0xDFF | No images (the same composition as 0xE00) | – |
 | 0xE00–0xE0F | Car bodies of the tire close-ups (set A) (0xE00, 0xE08 + car) | [Tire close-ups](#tire-close-ups) |
+| 0xE10–0xE1F | Car bodies of the front wheel close-up (0xE10 + car and 0xE18 + car for left and right) | Same (front wheel close-up) |
 | 0xE20–0xE2F | No images (the same composition as 0xE30) | Same |
 | 0xE30–0xE3F | Car bodies of the tire close-ups (sets B, C) (0xE30, 0xE38 + car) | Same |
+| 0xE40–0xE4F | Close-up of the front of the car (around the headlights; 0xE40 + car and 0xE48 + car for left and right) | States 0 (animation 39 'W'; 0x0863419C) and 2 (animation 38 'V'; 0x08634144) of 0x08552CD8 |
+| 0xE50–0xE57 | Close-up of the car from behind (0xE50 + car) | States 4 and 6 of 0x08552CD8 (animations 43 '[' and 42 'Z' = the "N cm gap!!" scene; see [The last corner segment](race-mechanics.md#the-last-corner-segment)) |
+| 0xE58–0xE67 | Close-up of the car diagonally from behind (around the tail lights; 0xE58 + car and 0xE60 + car for left and right) | [Tire close-ups](#tire-close-ups) (the same parent as the front wheel close-up) |
 | 0xE80–0xE8F | Shadows of the tire close-ups (set A) (0xE80, 0xE88 + car) | Same |
-| 0xE90–0xE9F | Point to the same compositions as 0xE80–0xE8F in a different order (where they are used is Not investigated) | – |
+| 0xE90–0xE9F | Shadows of the front wheel close-up. The compositions of 0xE80–0xE8F in a different order (0xE90–0xE96 = 0xE88–0xE8E, 0xE97 = 0xE87, 0xE98–0xE9E = 0xE80–0xE86, 0xE9F = 0xE8F) | Same |
 | 0xEA0–0xEAF | Shadows of the tire close-ups (sets B, C) (0xEA0, 0xEA8 + car) | Same |
-| 0xF41, 0xF43, 0xFD9 and others | Sprites that scene motion type 11 overlays translucently | [Course scenes](#course-scenes) |
+| 0xF41–0xF45, 0xFD8–0xFDB | Single-color shapes (colors 144–159; the edges get brighter in steps). 0xF44 and 0xF45 are pointed arcs (about 24 × 40, a mirrored pair), 0xFDA and 0xFDB thin diagonal bands (about 24 × 24, a mirrored pair) | Overlaid translucently by scene motion type 11 ([Course scenes](#course-scenes)). 0xF44, 0xF45, 0xFDA and 0xFDB in the "N cm gap!!" scene |
+| 0xF50–0xF5B (0xF46– are the same as 0xF50) | Name bands of the 12 driving techniques (line-cross attack, feint motion, left-foot braking, handbrake drift, braking drift, zero-countersteer drift, inertia drift, tuck-in, reverse drift, gutter run (entry focus), F-drift, gutter run (exit focus)) | 0x0809CEE0–0x0809D108 |
+| 0xF5C–0xF5E | 「メッセージスピード」 "message speed", 「ボイスSE」 "voice SE", 「オートセーブ」 "auto save" | 0x08028240–0x080282A8 |
+| 0xF60 (also 0xF5F), 0xF61–0xF64, 0xF65–0xF68 | The phone screen frame; four images of the cell phone and arrows; 「発信」 "calling", 「着信」 "incoming", 「通話中」 "talking", 「通話終了」 "call ended" | 0x08097A98, 0x08098498–0x080985E8 |
+| 0xF6C (0xF69–)–0xF6F | "1P Win", "1P Lose", "2P Win", "2P Lose" | 0x08540198 |
+| 0xF70–0xF78 | Bands of 1 to 9 blue squares | 0x08098660, 0x080986B4, 0x08541D10 |
+| 0xF7F (0xF79–) | The 「改」 "modified" mark | 0x0854CF8C (car selection) |
+| 0xF87 (0xF80–) | Frame with 「セーブできませんでした。」 "Could not save." | 0x0801F40C |
+| 0xF8F (0xF88–) | "Master!!" | 0x0809D220 |
+| 0xF90–0xF95 | Tire smoke (6 frames) | Created every 6 frames by 0x080AED34 and 0x080AEE44 (children of set A) and 0x080AEF4C and 0x080AF058 (children of the front wheel close-up) |
 | 0xFA0–0xFBF | "Direction arrows" on the course map screen (32 directions) | [Course map screen](#course-map-screen) |
-| 0xFD4 | A third sprite after the goal (the routine 0x080A4164, which is not pointed to from anywhere) | [Win and loss](race-mechanics.md#win-and-loss) |
+| 0xFC0–0xFC7, 0xFC8–0xFCF | Eight images of the tuning part categories and eight name bands (engine, turbo, …, other) | – |
+| 0xFD0, 0xFD1 | "Wait" (large, small) | – |
+| 0xFD2, 0xFD3 | The "PAUSE" window | 0x080A5140 |
+| 0xFD4, 0xFD5 | "Draw" (the third sprite after the goal = a draw display) and "Goal" | 0xFD4 at 0x080A4184 (part of the routine 0x080A4164, which is not pointed to from anywhere); 0xFD5 at 0x080A4158 (in the sprite 0x080A411C shown at the goal on Myogi and Akagi) (see [Win and loss](race-mechanics.md#win-and-loss)) |
 | 0xFD6, 0xFD7 | "Lose" and "Win" at the goal | Same |
+| 0xFE0–0xFE3 (0xFDC– are the same as 0xFE0) | Bands of 「メッセージスピード」 "message speed", 「ボイスSE」 "voice SE", 「オートセーブ」 "auto save" and 「バックアップ」 "backup" | 0x080AD974– |
+| 0xFE4 | Frame with 「データがありません。」 "There is no data." | 0x080257F0, 0x080978EC, 0x080B1400 |
 | 0xFE5 | "Level Up !!" on the result screen | [Sound effects](text-and-script.md#sound-effects) |
-| 0xFEA | The sprite of script opcode 18 (its palette is the same as background 7) | [Opcode list](text-and-script.md#opcode-list) |
-| 0xFF0–0xFF3 | Start countdown (0xFF3 "3", 0xFF2 "2", 0xFF1 "1"; 0xFF0 is probably "GO", Speculative) | [Start sequence](race-mechanics.md#start-sequence) |
+| 0xFE6–0xFE9 | "OK", two small squares, "PRESS START BUTTON" | 0x085515CC–0x08551B94 (name entry screen), 0x080A5498 (title) |
+| 0xFEA | The sprite of script opcode 18 (the same picture of the gas station in the evening as background 7, 240 × 104 pixels; its palette is also the same as background 7) | [Opcode list](text-and-script.md#opcode-list) |
+| 0xFEB | The end-of-text marker "▼" (8 × 8; tile 2244) | 0x0800D3AC (see [Code at 0x0800CD38– and 0x0800D2CC–](rom-map.md#code-at-0x0800cd38-and-0x0800d2cc)) |
+| 0xFEC–0xFEF | Two × marks, two small squares | – |
+| 0xFF0–0xFF5 | Start countdown "GO" and "1" to "5" (0xFF0 + number) | 0x080AF16C ([Start sequence](race-mechanics.md#start-sequence)) |
 | 0xFF6, 0xFF7 | The up and down arrows on the course map screen | [Course map screen](#course-map-screen) |
-
-- The other numbers (0xE10–0xE1F, 0xE40–0xE67, 0xF42– and so on) are parts
-  of other animations and screens (Not investigated).
+| 0xFF8, 0xFFA–0xFFF | A small square and six small triangular arrows | 0x08099998 and others, 0x0854C170 and others (car selection) |
+| 0xFF9 | The "auto save complete" banner (a green band with 「オートセーブ完了」 "Auto save complete"; composition 0x0841B45C; seven 32 × 16 parts and one 16 × 16 part, 240 × 16 pixels) | The garage sprite routine 0x0854F6B8 (see [Garage time](story.md#garage-time)) |
 
 ## Battle tiles
 
@@ -158,9 +193,24 @@ Status: Confirmed (static analysis).
      until 0 (clearing what it reads), and for the k-th number n copies
      0x080290C4 + ((n & 0x1F0) ÷ 16 − 1) × 0x200 to 0x05000200 + k × 64 by
      DMA. The amount copied is whatever value remains in the DMA count
-     register (it is not written here). Normally the 16 words = 64 bytes =
-     32 colors set by 0x080260A0 (Speculative, because nothing writes the
-     count).
+     register (it is not written here).
+     - **On the dialogue screens it is always 16 words = 64 bytes = 32
+       colors.** Confirmed (static analysis). 0x0802E0F0, which copies the
+       face colors, runs in V-blank only while 0x030027A8 (the end-of-frame
+       mark) is set and clears the mark there. The mark is set by 0x080003E8
+       (the routine that waits for the next frame). The frame loop of the
+       dialogue and phone screens, 0x08540B7C, runs 0x080003E8 (sets the
+       mark and waits for V-blank) → 0x0802F354 → 0x080260A0 (sprite
+       drawing; it first sets the DMA3 count to 16, and the later sprite
+       DMAs do not write the count) → 0x080004AC → 0x080003E8 … → the first
+       V-blank after the mark copies the face colors. Between 0x080260A0 and
+       the face colors, only the palette requests of 0x08028AC4 in V-blank
+       (0x030044D8) write the count, with 16 words (0x0802CE38, 0x0802F290,
+       0x080290A4) or 128 words (0x08028D60; called only by the title
+       0x080A53D8, where no face appears). The sound driver (Thumb) does not
+       use DMA3. The dialogue text (V-blank) and the OAM copy come after the
+       face colors, and 0x080260A0 of the next frame sets the count back to
+       16.
 - Palette store: 0x080290C4–0x0802CD03. 0x200 bytes (256 colors) for each set
   of numbers (every 0x10), of which the first 32 colors are used (the rest is
   0x03E0 padding). The last set, 0x1F (0x0802CCC4–), has only 64 bytes and is
@@ -189,9 +239,18 @@ Status: Confirmed.
 - Many of these have no image of their own and point to the same composition
   as another face (the color is decided by the number's set, so another
   person's shape is shown in the person's own colors). Confirmed (shapes;
-  checked by rendering). In the expression test they would probably appear as
-  another person's shape or as a mark (Speculative; not confirmed in an
-  emulator).
+  checked by rendering).
+- **In the expression test they appear as another person's shape or as a
+  mark.** Confirmed (static analysis; rendering). Not confirmed in an
+  emulator. The expression test script (0x0851DB7C–) shows all ten faces
+  above with face_show, and the path from the face table 0x0863F044 → the
+  sprite number → the composition pointed to by the sprite table follows the
+  table below. The borrowed images use color numbers 1–30 (1–8 for the
+  mark), which fit in the 32 colors of the face's own set. The ten faces were
+  rendered in their own colors (for example Kyoichi's shape with Kenji's
+  orange jacket, and the "manager" mark in Takumi's casual colors). Seiji's
+  laughing and surprised faces (241, 242) and Seiji casual (0x10F0–) are not
+  in the test either (the test shows only 240 for Seiji).
 
 | Face | Actual shape |
 | --- | --- |
@@ -201,7 +260,7 @@ Status: Confirmed.
 | Iketani casual expression 3 (crying; 0x12C, 0x12E) | Itsuki casual normal's (0x130) shape in Iketani's casual colors |
 | Itsuki casual expressions 1–3 (0x134–0x13C) | All the same single image (a surprised face) |
 | Itsuki casual expression 4 (crying; 0x13F) | Natsuki casual's (0x190) shape in Itsuki's casual colors |
-| Takumi casual expressions 1 and 2 (0x1D4–0x1DA), all of Seiji casual (0x1F0–0x1FA) | The same small mark as sprite 0x200 |
+| Takumi casual expressions 1 and 2 (0x1D4–0x1DA), all of Seiji casual (0x1F0–0x1FA) | The mark of sprite 0x301 (a small face with a "manager" name tag) |
 
 - Bunta normal and Natsuki casual normal have images of their own.
 
@@ -293,6 +352,27 @@ Status: Confirmed (static analysis).
 - States 4 and 6 of set B use 0xE20 + car and 0xE28 + car, but B is only
   created in states 0 and 2. 0xE20–0xE2F have no images and point to the
   same composition as 0xE30.
+- **Front wheel and diagonal rear close-ups** (parent 0x085423EC). Confirmed
+  (static analysis; rendering). States 0 and 2 show the car body of the
+  front wheel close-up, 0xE10 + car and 0xE18 + car (left and right). The
+  children are the spinning tire (0x0854250C: 0xC00 / 0xBE0 + car × 4 +
+  frame), the shadow (0x08542624: 0xE90 + car, 0xE98 + car) and the tire
+  smoke (0x080AEF4C, 0x080AF058). They are created by animations 34 and 35
+  (records '=' '>'; 0x08633A18, 0x08633AC0) and 62 and 63 ('b' 'c' = a large
+  overspeed in segment 2 and others; 0x08633B68, 0x08633C40; per-frame
+  routines such as 0x08633BB8 stop or slow the tire = 0x03004A18). States 4
+  and 6 show the car diagonally from behind, 0xE58 + car and 0xE60 + car
+  (animations 36 and 37 '?' '@'; 0x08633F6C, 0x08633FA8 → 0x08633D18).
+- **Close-ups of the front and the rear of the car** (0x08552CD8): states 0
+  and 2 show the front, 0xE40 + car and 0xE48 + car (animations 39 'W' and 38
+  'V'); states 4 and 6 show the rear view, 0xE50 + car (animations 43 '[' and
+  42 'Z').
+- Set A shows a rear wheel, but **only for the EG-6 (car 7, FF) it shows a
+  front wheel** (0xE07 and 0xE0F show the area around the front wheel, the
+  same side as 0xE17 and 0xE1F), so the set A shadows 0xE87 and 0xE8F are
+  mirrored only for the EG-6. In the front wheel close-up all eight cars show
+  a front wheel, so a separate order of the shadows matching the front wheel
+  (0xE90–0xE9F) exists. Confirmed (rendering).
 
 ### Car selection screen
 
@@ -397,7 +477,7 @@ Status: Confirmed (static analysis).
 | Drawn by | Map | Screen |
 | --- | --- | --- |
 | 0x0809D5BC (script opcodes 11, 46), 0x0809D62C (from the chapter map entry 0x0845A838; the number is 0x03004634) | Table 0x0809D670 (19 entries; 0 and 1 are the same 0x0809D6BC = 30 × 20, 2–18 are 30 × 13). Palettes from table 0x080A11B4 | Dialogue backgrounds (see [Backgrounds](text-and-script.md#backgrounds)) |
-| 0x0855562C (near the routine of script opcode 18, 0x08555538; no `bl` calls it) | 0x0809EAB4 (the same as background 7), palette 0x080A1E00 | Redraws background 7 (the gas station in the evening) (Speculative: part of opcode 18) |
+| 0x0855562C (right after the routine of script opcode 18, 0x08555538) | 0x0809EAB4 (the same as background 7), palette 0x080A1E00 | Draws background 7 (the gas station in the evening) to the BG palette 0x05000000 and the map 0x0600E800 (the same as opcode 46(7)). **Never called.** Confirmed (static analysis; no `bl`, `b`, address value or Thumb veneer). Probably left over from when the change of opcode 18 was cleaned up inside the routine (Speculative) (see opcode 18 in [Opcode list](text-and-script.md#opcode-list)) |
 | 0x080A53D0 | 0x080A6ADC | Title (mode 0) |
 | 0x080A56C0 | 0x080A6F8E, palette 0x080A5734 | GAME OVER (mode 9) |
 | 0x080A7FFC | 0x080A7440 (with losses, palette 0x080A5D74) / 0x080A78F2 (all wins, 0x080A5F74). Switched by 0x080A7FB4 | Ending (mode 40). With losses: the rear view of the AE86 driving away; all wins: the AE86 and the FD from the front with the title text. The maps are read with `ldrne` / `ldreq` |
@@ -511,6 +591,18 @@ Status: Confirmed.
   addresses in the list at EWRAM 0x02000000–, and during V-blank IWRAM
   0x03000900 (ROM 0x08000FFC) copies them to VRAM by DMA. The area drawn is
   "31 × 11 from the scroll position" (31 × 13 in screen mode 32).
+- **The tile numbers reach only the 1 MB at 0x080B1538–0x081B1537 (32768
+  tiles), not the expansion area beyond 8 MB (0x08800000–).** Confirmed
+  (static analysis). The drawing routine (IWRAM 0x03000600) turns a map value
+  into (value & 0x7FFF) × 32 with `lsls #17` → `lsr #12` and adds it to a
+  base (bit 15 is the horizontal flip). Each drawing method reads the base
+  from a literal: the illustration tiles 0x080B1538 (methods 0, 1, 4;
+  0x0800112C, 0x0800128C, 0x08001304) or the battle tiles 0x0802FB28
+  (methods 2, 3). The highest number used is 0x638B; the addresses for
+  0x638C–0x7FFF (7284 tiles, 0x08178AB8–0x081B1537) hold the illustrations,
+  the small sprite tiles and other data. To put new illustrations in the
+  expansion area, the base literal would have to change (shifting every
+  existing illustration) or a separate drawing routine would be needed.
 
 ## Course map screen
 
@@ -578,11 +670,21 @@ row drawn + vertical offset = v"):
   0x0844E4DC) and the down arrow (0xFF7 at (8, 0x4B); 0x03002740, routine
   0x0844E570) blink with bit 4 of 0x030027A0 only when not at that end (they
   are hidden with y = 0x80).
-- **The visible area is probably the top 80 pixels (10 rows) of the screen**
-  (Speculative): the y of the up and down arrows are 6 and 0x4B, and the
-  maximum vertical position (0xE0 + 0xB0 = 400) matches the map height
-  480 − 80. This is the same height as the race scenes. The table values
-  +2 − +6 are 36–53, which puts the arrow near the middle of the visible area.
+- **The visible area is the top 80 pixels (10 rows) of the screen.**
+  Confirmed (static analysis). The battle screen setup (0x080A51A8) sets
+  DISPCNT 0x1740 (BG0, 1, 2 and sprites; no windows), BG0CNT 0x1F0C
+  (priority 0), BG1CNT 0x1E02 (2), BG2CNT 0x1D03 (3) and BG3CNT 0x1C05
+  (priority 1, tiles 0x06004000, map 0x0600E000). The map screen draws the
+  map on BG3 and adds 0x800 to DISPCNT (0x0844E478). 0x0802F484 sets BG0's
+  vertical offset to 0xB0 (176) and draws the 30 × 10 map 0x0802F6C0 (the
+  frame at the bottom) → it appears at screen y 80–159. None of its 300
+  cells is 0 and it has no transparent pixel. BG0 is above BG3, so the map is
+  hidden in the bottom 80 pixels. BG3's vertical offset is 0x030044C2 (the
+  BG offset list 0x030044B4– is copied by 0x08026E88). The y of the up and
+  down arrows (6 and 0x4B) and the maximum vertical position (0xE0 + 0xB0 =
+  400) = map height 480 − 80 also agree. This is the same height as the race
+  scenes. The table values +2 − +6 are 36–53, which puts the arrow near the
+  middle of the visible area.
 
 ## Course scenes
 
@@ -599,10 +701,10 @@ entries of it to use.
    battle follows directly.
 2. Among the record start handlers, the types that read a scene ('%', ''',
    '-', '/', '1', '3', '5', '7', '9', '=', '?', 'A', 'C'–'F', 'M', 'O' and
-   others) read one byte from the list and return it → FUN_0862303c stores
-   it in the scene number 0x030060FC (−1 keeps the previous one). One byte is
-   read every time such a record starts, so the scene list corresponds one to
-   one with the record list.
+   others) read from the list and return the value → FUN_0862303c stores it
+   in the scene number 0x030060FC (−1 keeps the previous one). Which position
+   is read and how far the read position advances depend on the record type
+   (see [How scene numbers are read](#how-scene-numbers-are-read)).
 3. If there is an animation number, FUN_08639814(animation, scene) is called.
    [2] of the animation table 0x086463E4 + animation × 16 ([start routine,
    per-frame routine, scene table, flags]; numbers 0–125; from 126 on it is
@@ -628,7 +730,9 @@ entries of it to use.
 - One entry (12 bytes): +0 u16 **motion type** (a number in 0x08647204), +2
   u16 (always 0), +4 **argument address** (a list of image addresses and so
   on, at 0x087FC89C–), +8 u16 **drawing method** (a number in 0x087FF260),
-  +0xA u16 (always 0). An entry with +4 = 0 ends the table.
+  +0xA u16 (always 0). An entry with +4 = 0 is empty; choosing it gives
+  scene 0. A table ends with an empty entry, but some tables also have empty
+  entries in the middle (0x08645ED8, 0x08645FA4).
 
 ### Motion types
 
@@ -647,7 +751,7 @@ entries of it to use.
 | 8 | [image A] | Type 5 in the opposite direction (from 0 by +10) | Not used |
 | 9 | Same as type 6 | Same as type 6 (the same functions) | 15 |
 | 10 | [image A, image B, start x, speed, width] | Scrolls the two images at different speeds (image B at speed − 5; 0x03005208 = 1). Sets +0x18 of the two car sprites to 3 | 1 |
-| 11 | [image, image, image, 0, sprite number] | Switches images like type 1, and also stores the sprite number at +0x10 (0xF41, 0xF43, 0xFD9 and others) at 0x03004AC0. The animation sprite of the tire close-ups and others (0x08552CD8) overlays it translucently | 14 |
+| 11 | [image, image, image, 0, sprite number] | Switches images like type 1, and also stores the sprite number at +0x10 (0xF41, 0xF43, 0xFD9 and others) at 0x03004AC0. The child 0x08552E1C of the car close-up sprite (0x08552CD8) shows it translucently at screen position (120, 40) (the blend strength changes with the car's x; see [The last corner segment](race-mechanics.md#the-last-corner-segment)) | 14 |
 
 - The animation motions (+0x18 of the motion type header) also play sound
   effects 32, 33, 35 and 37 (0x08639E58, 0x08639F28).
@@ -681,7 +785,7 @@ table 0x0863FFEC.
 | 0x08645860 | 10, 20, 25, 115, 124 ('M' 'R' and others) | 51 | 2 (two 38 × 10 images overlaid) | 0 |
 | 0x08645AD0 | 7, 21, 24, 117, 122 ('N' 'Q' and others) | 51 | 2 | 0, 4 |
 | 0x08645D40, 0x08645E0C | 22, 30, 116 ('O' '''); 23, 31, 123 ('P' '(') | 16 | 6 (0x08645E0C also 0 and 10) | 0 |
-| 0x08645ED8, 0x08645FA4 | 50 ('`' 't'); 51 ('a') | 7, 4 | 9 | 0 |
+| 0x08645ED8, 0x08645FA4 | 50 ('`' 't'); 51 ('a') | 16 (with empty entries in the middle: 7 and 8 in 0x08645ED8, 4 in 0x08645FA4; an empty entry gives scene 0) | 9 | 0 |
 | 0x08646070–0x086461FC (8) | 38–43, 48, 49, 52, 53 ('V'–'[' '^' '_'; tire close-ups and others) | 3–4 | 1, 11 | 2 |
 | 0x08646238–0x0864628C (4) | 34–37, 62, 63, 65–68 ('=' '>' '?' '@' 'b' 'c' and others) | 1–2 | 6 | 2 |
 | 0x086462B0, 0x086462D4 | 46, 47 (the section change records '!' '#' '$' '"') | 2 | 7 | 3 |
@@ -693,16 +797,54 @@ table 0x0863FFEC.
   foreground image with many pixels of color 0 (transparent) (grass, guard
   rails and so on).
 - **Only the tables with 16–51 scenes change with the scene number** (the
-  others have 1–7 entries). The values in the course scene lists
+  others have 1–4 entries). The values in the course scene lists
   (0x08759F68[course]) become the scene numbers here. A number equal to "the
   number of scenes" hits the end entry (+4 = 0) and becomes scene 0. A larger
   number would read past the end of the table (into the next table).
-  Confirmed (code) / Not investigated (whether this actually happens).
+  Confirmed (code).
 - In type 1 tables (0x086450E0 and others), some scenes have 0 as their first
   image (scenes 1, 2, 3, 4, 6, 8, 12 and others; the argument list points
   into the middle of one array, at a place that is 0). These scenes show the
-  empty image. Confirmed (code) / Not investigated (whether those scene
-  numbers are actually used; the course records would have to be matched
-  against the scene lists).
+  empty image. Confirmed (code). Scene 8 of 'O' (0x08645DA0; its argument
+  list 0x087FD8D8 is [0, 0, …], with an image address in place of the
+  starting x) and scene 4 of 'P' (0x08645E3C) are also empty scenes.
+- **On all four courses, neither the empty scenes nor the numbers that read
+  past a table are actually used.** Confirmed (static analysis). The course
+  records were followed in order, every byte of the scene lists was matched
+  to the animation that uses it, and the results were checked against the
+  scene tables (745 places). A number equal to "the number of scenes" (end
+  entry → scene 0) occurs only once: on the two ')' straights before corner
+  10 on Irohazaka, the straight scenes shown when the order of the cars
+  changes ('1' '3') get scene number 33 (the straight tables have 33
+  entries) → scene 0. This number is the byte at the position of '9' ('9'
+  has animation 0 and does not use it; it holds the same value 0x21 as
+  '7').
+
+### How scene numbers are read
+
+Status: Confirmed (static analysis).
+
+- The position each record start handler reads, relative to the current
+  position in the scene list (0x03005FBC), and how far it advances the
+  position (records that do not read advance by 0):
+
+| Records | Position read | Advance |
+| --- | --- | --- |
+| '7' '8', '9' ':' (animation 0), 'C'–'F', 'M' 'N', 'Q' 'R', '%' '&' '(' and 0x27, '!'–'$', 'A' 'B' | [position] | 1 |
+| 'e', straight scenes ('-'–'6') | [position + 1] (peek only) | 0 |
+| '?' '@', 'O' 'P', '`' 'a', 'S' 'T' 'U' | [position] | 2 |
+| '=' '>', 'V'–'Y', 'Z' '[' | [position + 1] | 2 |
+| '^' '_' | [position + 1] | 0 |
+| 'b' 'c' | Not read (scene 0) | 2 |
+
+- One corner advances 12 bytes: '7'/'8' 1, '9'/':' 1, the braking result
+  ('?' '@' or '=' '>') 2, 'A'/'B' 1, the check 1, 'M'/'N' 1, segment 2 2,
+  'Q'/'R' 1, segment 4 2. Every path advances by the same amount (even
+  when a successful gutter run calls '^' and then '`' in a row (in this
+  order because of how 0x086231DC pushes them), '^' does not advance, so
+  the total is 2).
+- The bytes read are 156 on Akina, 148 on Myogi, 154 on Akagi and 157 on
+  Irohazaka; the rest of each list (160, 148, 156, 160 bytes long) is
+  unused (byte 157 of Akina, 0x04, is not read either).
 - What follows the five entries of 0x087FF260 (0x087FF274–) is a leftover
   from an older build (see [Free space](rom-map.md#free-space)).

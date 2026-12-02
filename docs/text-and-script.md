@@ -29,20 +29,76 @@ Status: Confirmed.
     routine (0x0800161C) compares the value with the map at 0x0800D2C4
     (1 × 2, [0x17, 0x17]) and copies the name image (0x02020000–; length
     0x03004A90) (0x08001768–).
+    - The value of 0x03004AA0[character × 2] and [character × 2 + 1] (u16 ×
+      2 × 8 characters; save slot +0x230–) is added to the top and bottom
+      cells of each name character (`add` on the all-at-once path
+      0x08001768–, `orr` on the character-by-character path 0x080019F8–).
+      Confirmed (static analysis). The value is 0x400 (the horizontal flip
+      bit of a BG map entry) or 0. When a character is chosen on the name
+      entry screen (mode 7; 0x085519EC–0x08551AA0), the tile numbers (low 10
+      bits) of the chosen character's top and bottom cells in the keyboard
+      map (VRAM 0x0600F800–) are copied into the name image, and only the
+      0x400 bit is stored here (deleting a character clears it;
+      0x08551B30–). The name image is a plain copy of the tiles, so this
+      value flips back, when displayed, the halves that the keyboard uses
+      flipped. The name entry screen also uses it when drawing the name being
+      typed (0x085526C4, 0x08552790; `orr`).
+    - In the keyboard map 0x08550F54 (31 × 24, 4bpp battle tiles 0x0802FB28;
+      bit 15 = horizontal flip), seven cells are flipped: small ォ (top), T
+      (bottom), j (top), f (bottom), l (bottom), 1 (bottom) and （ (bottom)
+      ([x, y] = [5,14], [20,17], [10,18], [6,19], [12,19], [2,21], [11,23]).
+      Using any of these seven in the name stores a nonzero value.
   - **Bit 15 = use the tile flipped horizontally** (0x080016D0: `and
     #0x8000` → `lsr #5` gives bit 10 of the BG map). Used by seven
     characters: T, ォ, 今, 々, 下, 平 and 千 (reusing similar halves).
   - A position where both halves are 0 ends the line (0x0800162C–).
-- The dialogue text drawing routine is 0x0800157C– (ARM; copied to IWRAM
-  0x03001780 at boot. There is another routine of the same form at
-  0x08001850–; how the two are used is Not investigated). The dialogue
-  display routine is 0x08001B10 (pointer 0x03004028). Only the drawing
-  routines (0x080016AC, 0x08001900) read the font. The dialogue display
+- The dialogue text drawing routine is 0x0800157C–0x08001B0F (ARM; copied to
+  IWRAM 0x03001780 at boot). The dialogue display routine is 0x08001B10
+  (it fills the text struct 0x03004028). Only the drawing routines
+  (0x080016AC, 0x08001900) read the font.
+  - **Dialogue text is drawn not by the main loop but in V-blank, every
+    frame.** Confirmed (static analysis). The per-screen-mode part of the
+    V-blank handler (table at 0x08000BD0) calls 0x08001550 from 0x08000D74
+    and 0x08000E0C in modes 2, 29, 37, 41 and 42, and from
+    0x08000DFC–0x08000E0C in mode 32. 0x08001550 sets r0 = BG map
+    0x0600F850 and sb = the name mark (the value 0x17 at 0x0800D2C4), then
+    jumps to IWRAM 0x03001780 with `add pc, r1, #0x1780`. No other value or
+    call points to the entry (the whole ROM was searched).
+  - Text struct 0x03004028: +0x00 BG map (nothing is done if 0), +0x04
+    speed, +0x06 wait, +0x08 stage, +0x0C, +0x18, +0x24 row and column,
+    +0x1C voice and mouth counter (= 0x03004044), +0x20 position in the name
+    image.
+  - **One routine has an "all at once" path and a "character by character"
+    path.** Confirmed (static analysis). Stage 0 (a new text; 0x08001598–):
+    sets the stage to 1; if the speed is not 0, it clears the box (20 × 6
+    cells with 0xE001; 0x080015B0–) and returns → characters appear one by
+    one from the next frame. **If the speed is 0, it draws everything at
+    once** (0x080015E8–0x08001750; the name at 0x08001768–). This path uses
+    neither the punctuation table nor the voice and mouth counter. Stages 1
+    and 2 (character by character; 0x08001830–0x08001B00): decrement the
+    wait, and when it reaches 0, reset it to the speed and draw one
+    character (0x08001854–0x080019B8; each character is compared with the
+    punctuation table 0x0800D2A4 to add to the counter +0x1C). At the name
+    mark it goes to stage 2 (0x080019F0–) and draws the name one character
+    at a time (the name path in "Punctuation moves neither the voice nor
+    the mouth" below).
+  - How the paths are chosen: the speed is 0 if the caller's r1 is 0.
+    Otherwise it follows the message speed (0x030044CC): fast → 1, normal →
+    r1 as is, slow → 8 (0x08001B10). Script opcode 1 (text; 0x0862A7F8)
+    uses r1 = 4 → one character every 1, 4 or 8 frames for fast, normal and
+    slow. Menus (opcode 12 0x0862ACB0, opcode 14 0x0862AD40) use r1 = 0 →
+    the choices appear at once.
+  - Pressing A or B (bits 0 and 1 of 0x030044AE) while a text is appearing
+    makes 0x0862A88C call it with r0 = 0, setting speed 0 and stage 0 → the
+    next V-blank draws the whole text from the beginning at once (**skipping
+    the text scroll**). This path does not increase the voice and mouth
+    counter, so the voice stops too (0x0862A88C plays the voice only when
+    the counter changes). The dialogue display
   routine and the font are not used during battles (also confirmed in an
   emulator: a watchpoint saw no calls or reads; the watched address was
   0x0800E5DC = the upper half tile of ク).
 - The text speed follows the message speed option (0x030044CC; 0x08001B2C:
-  1 for 0, 8 for 2). While text is shown, a voice for each speaker (sound
+  1 for 0, 8 for 2; see "How the paths are chosen" above). While text is shown, a voice for each speaker (sound
   effects 11–15) is played (see [Sound effects](#sound-effects)).
 - **Punctuation moves neither the voice nor the mouth**: each time a
   character is shown, the counter 0x03004044 is incremented (0x08001960)
@@ -50,7 +106,8 @@ Status: Confirmed.
   0x0800D2A4; a 7 × 2 map of upper and lower tile pairs). This counter drives
   the speaker's voice sound effect (table 0x0863E6C0, every 6 frames;
   0x0862A8D6) and the mouth animation (0x0862D420).
-  - Only the path that inserts the name (0x08001A8C) reads the table from
+  - Only the path that inserts the name (stage 2 of the
+    character-by-character path; 0x08001A8C) reads the table from
     0x0800D2A8 (4 bytes off) instead of 0x0800D2A4, so it reads the count as
     0x15 and compares against shifted values. However, this path does not
     compare the name's characters (the first is the name mark [0x17, 0x17]
@@ -266,15 +323,15 @@ Status: Confirmed.
 | 12 | map, target 0, 1, 2 | Menu (three choices; 0x03004D70 = 0) | Main story |
 | 13 | frames | Waits that many frames. Stored at 0x03004D3C; the wait routine 0x0862A9D4 decrements it every frame and moves to the next opcode at 0. No wait for 0 | 248 places in the main story (20–60 before showing a face and so on) |
 | 14 | map, target 0, 1, 2, R, L | Menu with pages (0x0862ACB0; 0x03004D70 = 1; see [Menus](#menus-opcodes-12-and-14)) | Development script only |
-| 15, 16, 17 | (16: script, x, y, person) | Clears the chapter map places / registers a place / moves on when every place has been visited (0x0862DC1C) | Main story |
-| 18 | – | Shows sprite 0xFEA at (120, 52) (palette 0x080A1E00 = the same as background 7) and fades it in by raising the translucency one step every 8 frames (16 steps = 128 frames). A, B and START speed it up. Moves to the next opcode when it is fully shown (routine 0x08555538, wait 0x0862B300) | 2 places in the main story: the start of a day at the gas station (0x084D2E1C: background 6 (day) → opcode 18 → background 7 (evening) → opcode 54) and the end of the gas station scene in chapter 25 (after 「一生忘れない・・・。」 "I'll never forget..."; 0x084CCF34). Probably an effect for the change from day to evening (Speculative). The sprite image is Not investigated |
+| 15, 16, 17 | 16: person × 16, x, y, script | Clears the chapter map places / registers a place / moves on when every place has been visited (0x0862DC1C). 16 (0x0862B24C → 0x0862DE30) looks up the place slot in table 0x0863F4FC[person number] (u16 × 14: 0,1,3,5,0,4,0,0,0,6,0,0,0,2) and stores [1, 0, x, y, script] at 0x03004EA0 + slot × 0x14 (the chapter map 0x0862DC74 uses [2] as the sprite x and [3] as y). Example: pushed in the order 0x084607F0, 101, 42, 48, it means person 48 (3), x = 42, y = 101 | Main story |
+| 18 | – | **Changes the daytime gas station (background 6) to the evening (background 7) by overlaying a picture.** Confirmed (static analysis; checked by rendering). Routine 0x08555538 waits for the fade to end, copies the 96 colors of background 7's palette 0x080A1E00 to the OBJ palette (0x05000200), shows sprite 0xFEA (layout 0x0841AF16; 23 parts, 240 × 104 pixels = 30 × 13 cells like a background, the same picture as background 7, map 0x0809EAB4) semi-transparent at (120, 52) (exactly over screen rows 0–103), and raises the EVA of BLDALPHA (BLDCNT = 0xF40) from 0 to 16, one step every 8 frames (16 steps = 128 frames); one step every frame while A, B or START is held. At 16 it moves to the next opcode (wait 0x0862B300). 0x0855562C, right after it (draws background 7's palette to BG and its map to 0x0600E800 = the same as opcode 46(7)), is never called (probably left over from when the change was cleaned up inside the routine; Speculative) | 2 places in the main story: the start of a day at the gas station (0x084D2E0C–: opcode 11(6) (day) → 30 frames → opcode 18 → 45 frames → opcode 46(7) (draws background 7 without a fade) → opcode 54 (removes the sprite); once the overlay is fully shown, the background underneath is replaced with the same picture and the sprite is removed) and the end of the gas station scene in chapter 25 (after 「一生忘れない・・・。」 "I'll never forget..."; 0x084CCF34: opcode 18 → 45 frames, then opcode 10(29) (garage time) without opcodes 46(7) and 54) |
 | 19 | – | Drives an EVO III (sprite 0x4044 = car 3, direction 17; palette 0x0802D45C = EVO III color 0) from beyond the left edge of the screen (x −64, y 80) along path 0x0863EAB0 and stops it (0x0862BFBC). Sound effect 0x57, then 0x21 60 frames after stopping. The sprite is 0x03004DA8 | 1 place in the main story: Sudo's appearance in chapter 1 (0x084604B4) |
 | 20 | – | Drives the placed EVO III away along path 0x0863EB24 (sound effects 0x21, 0x56) | 1 place in the main story: where Sudo leaves in chapter 1 (0x0846068C) |
 | 21 | value | Discards one value | Development script only |
 | 22 | n | Teaches a driving technique (sets bit n of 0x0300679C; sound effect 19; 0x0862B364) | Main story |
 | 23 | n | Sets bit n of 0x0300671C. 0x0300671C is saved (0x0862A260), but nothing reads it | Not used |
 | 24 | person × 16 | Adds a person to the phone book (the player gets the cell phone number; 0x03006754; also a candidate for challenge calls; sound effect 16; 0x0862B4A0) | 30 places in the script (see [Phone](story.md#phone)) |
-| 25 | (script) | Sets the challenger and the script (battle; 0x03004A10) | Main story |
+| 25 | person × 16, script | Sets the challenger and the script (battle; 0x0862B550): 0x03004A10 = table 0x0863E928[person number]; sets the bit numbered table 0x0863E88C[person number] in 0x030067A8 (marks that person as "called today"); 0x03006790 = script (runs at the start of the next event) | Main story |
 | 26 | – | To the garage time (0x030068B8 = 29, 0x03006790 = 0, 0x03004A10 = −1) | Main story |
 | 27, 28 | target / – | call, ret | Main story |
 | 29 | range, destination address | Random number (unsigned modulo by 0x0863D884) | Main story |
@@ -282,11 +339,11 @@ Status: Confirmed.
 | 31 | value | Sets the opponent of the day to the value (0x0862B428; 0x03006794) | Only 2 places in the development script |
 | 32 | – | Clears the opponent of the day (0x0862B470) | Main story |
 | 33 | course | Sets the course (0x0862B6EC; 0x03006758, 0x03006710) | 43 places in the script |
-| 34 | (script, person × 16) | Registers the phone script for a slot (0x03006770) | Main story |
+| 34 | person × 16, script | Registers the phone script for a slot (0x0862B71C; 0x03006770[table 0x0863E88C[person number]] = script) | Main story |
 | 35 | n | Unlocks a shop category (0x0862B76C; 0x03006750) | Main story |
 | 36 | value | Pushes a value on the script stack (0x0862D274; does what 0002 does, as an opcode) | 2 places |
 | 37 | address, value | Writes the value to the address. Exactly the same routine as opcode 5 (store) | 2 places |
-| 38 | (script, person × 16) | Registers the challenge script for a slot (0x03006730) | Main story |
+| 38 | person × 16, script | Registers the challenge script for a slot (0x0862B7E8; 0x03006730[table 0x0863E88C[person number]] = script) | Main story |
 | 39 | % | Challenger draw (after clearing 0x03004A10, 0x03006790 and 0x030067A8) | Main story |
 | 40 | – | Slides the challenge call screen out | Main story |
 | 41 | image A, image B, x, y | Draws an illustration (see [Illustrations](#illustrations-screen-mode-32)) | 5 places in the main story |
@@ -299,7 +356,7 @@ Status: Confirmed.
 | 48 | – | Puts the sprite of opcode 19 back at its stop position (80, 80) (after the background was changed with a fade) | 1 place in the main story: chapter 1 (0x08460678) |
 | 49 | – | Brings Nakazato's R32 (sprites 0x305C–0x305E = car 2, direction 23) in from the left (x −45) and stops it. Scale 0.7 → 1.0 and y 63 → 73 change with the x position (0x0862C244). Sound effect 0x37, then 0x21 after 60 frames | 1 place in the main story: Nakazato's appearance in chapter 5 (0x0846F9CC) |
 | 50 | value | Points (0x03004A6C) += value, sound effect 18 (0x0862BCDC) | 1 place in the main story (0x084F4964) and the development script |
-| 51 | – | Sets the runner's car to 2 (R32), builds the same "tire close-up" as the race start animation (set A in [Tire close-ups](graphics.md#tire-close-ups)) and moves it for 120 frames with the motion of start animation 0 (scene list 0x08643E48; 0x08639E58, 0x08639F28) | 1 place in the main story: where Nakazato leaves in chapter 5 (0x0846FF64; over the image of opcode 71). Probably a tire close-up of the R32 pulling away (Speculative) |
+| 51 | – | Sets the runner's car to 2 (R32) and color to 0 (0x0862C364), builds the same "tire close-up" as the race start animation (set A in [Tire close-ups](graphics.md#tire-close-ups); state 0 of 0x0854204C) and moves it for 120 frames with the motion of start animation 0 (scene list 0x08643E48; 0x08639E58, 0x08639F28). **A close-up of the R32's rear wheel.** Confirmed (rendering): body 0xE02 (around the R32's rear wheel; a five-spoke wheel with a tail light on the right), spinning tire 0xC08 and 0xBE8, shadow 0xE82, tire smoke 0xF90–0xF95 (created every 6 frames by the child 0x080AED34). The tire uses 0x03004A18 = 4 | 1 place in the main story: where Nakazato leaves in chapter 5 (0x0846FF64; over the image of opcode 71). It matches the R32 pulling away (the same set rendered for the AE86 has a black-and-white body and eight spokes, clearly different) |
 | 52 | – | Shows the "before the battle" background of the current course (0x03006758) with the same behavior as opcode 11. Table 0x0863EA48: Akina 9, Myogi 11, Akagi 13, Irohazaka 15 | 13 places in the main story, each before a battle (opcode 10(1)) |
 | 53 | – | The same for the "after the battle" background. Table 0x0863EA50: 10, 12, 14, 16 | 29 places in the main story, in win and loss scenes |
 | 54 | – | Removes the sprite of opcode 18 | 1 place in the main story |
@@ -323,7 +380,11 @@ Status: Confirmed.
 | 72 | script | Sets the script for "a call that leads nowhere" (0x030067B4; saved). When a person is chosen on the phone and the opponent of the day is already decided (0x030067B0 ≠ −1) or the player has already talked to that person on the phone today (bit in 0x030067A8), this script runs (0x0862A5EC) | 1 place in the main story: the registration of the phone and challenge scripts, 0x084D5FDC (0x084D60D4), sets it to 0x084D7D44 (「ん、まてよ・・・」 "Hm, wait...", 「今からなんの電話しようってんだ？／バカだな俺・・・。」 "What am I calling about now? How stupid of me...") |
 | 73 | record address, target × 8 | Random choice without repeats (0x0862CE28; a target of 0 is empty). Chooses one of the targets whose bit is not set in the record and sets that bit. When only one remains, it chooses that one and resets the record to that bit only | The random conversations of the main story (records 0x03004848, 0x0300484C, 0x03004854, 0x03004858) and the development script |
 
-- Arguments in parentheses have not had their order checked.
+- The argument order of all 74 opcodes has been checked. The routine that
+  pops a script argument, 0x0862D294, reads the value pointed to by
+  0x030068AC and then adds 4 (the last value pushed comes first). A script
+  disassembly lists the arguments in push order, which is the reverse of
+  this table.
 
 #### Waiting and the stack
 
@@ -416,9 +477,31 @@ The fade state is 0x030044D8 (+0xC type, +0xD and +0xE frames per step,
   (0x030066FC = 0x0802CD04; car color table 0x0802CDF4).
 - Opcodes 49, 51, 57 and 58 rewrite the car (+0x10) and color (+0x40) of the
   player's runner struct (0x03004650) before reading the palette (58 also
-  rewrites the rival's runner struct). Before a story race these are set
-  again from 0x03004A20 and 0x03004A28, so this is probably harmless
-  (Speculative).
+  rewrites the rival's runner struct). **This is harmless.** Confirmed
+  (static analysis): after the rewrite, the correct values are always set
+  again before anything reads runner +0x10 or +0x40.
+  - Readers (all field uses and Thumb references were checked): the car
+    palette routines 0x0802CD04 (used through 0x030066FC only by these four
+    opcodes, each of which rewrites the values right before),
+    0x0802CD7C (called by the battle setup 0x080A52B0, the garage time
+    0x08541820, the garage 0x0854E624 and the car selections), 0x0802CE1C
+    (the three car selections), 0x0802E1C8 and 0x0802E214 (race animations
+    0x08633D26, 0x08633DE0). Also custom (0x0809BE8C; entered from the
+    garage), the tachometer before the start (during a battle), and the car
+    selections and Free Battle opponent selection (which write the values
+    themselves). The only Thumb code that points to the runners directly is
+    the routines of these four opcodes (0x0862C1CA, 0x0862C370, 0x0862C5A6,
+    0x0862C678).
+  - Where the values are set again: the story battle setup (0x080A4CEC:
+    from 0x03004A20 and 0x03004A28; the rival at 0x080A3ED8, 0x080A4A6C),
+    the start of the garage time (mode 29: 0x08540E04 → 0x085417E0; also
+    reloads the palette) and the garage (mode 36: 0x0854E604,
+    0x0854E608–; the car sprite 0x0854E698 also uses 0x03004A20).
+  - After each of the four opcodes, the game stays in dialogue (modes 2, 32)
+    and the next thing is a battle (opcode 10(1), opcode 70(1)) or the
+    garage time (opcode 10(29)); none of the readers above comes in between.
+    The save writes 0x03004A20 and 0x03004A28, so the runner values are not
+    saved.
 - The engine sound numbers are written directly in the opcodes (opcodes 19
   and 20, Sudo's EVOIII, use 87 and 86 of the EG-6 set; see
   [Engine sound](data-structures.md#engine-sound)).
@@ -444,9 +527,27 @@ The fade state is 0x030044D8 (+0xC type, +0xD and +0xE frames per step,
   conversations with Itsuki, Iketani and the manager and the final narration
   「ここでの出来事は多分、俺・・・一生忘れない・・・。」 "I... will probably never
   forget what happened here..."), shown and removed for each conversation.
-- The shapes of sprites 0x404 and 0x405, and whether the snow of chapter 15
-  remains across the battle and the garage, are Not investigated (not
-  confirmed in an emulator).
+- **Shapes of the sprites.** Confirmed (rendering): 0x404 = a 2 × 2 pixel
+  grain, 0x405 = a single pixel. Both are one 8 × 8 part (origin (−8, −8))
+  with a single color, number 116 (0x404 is (3–4, 6–7) of tile 15781, 0x405
+  is (4, 0) of tile 15787). Each snowflake of opcode 61 picks 0x405 (low 4
+  bits of a random number below 7 = 7/16) or 0x404 (9/16) when it is
+  created (0x0862C898). The wind-blown snow of opcode 66 uses only 0x404
+  (0x0862CB30, 0x0862CCBC).
+  - Color: no code that sets sprite palette entry 116 on the dialogue screens
+    has been found (the chapter map entry 0x0845A858 sets only entries
+    0–67, the background opcodes set only the BG palette, and each face uses
+    32 colors). Entry 116 probably keeps the color left by a previous
+    screen (Not investigated).
+- **No battle or garage time comes while the snow of chapter 15 is
+  falling.** Confirmed (static analysis). Opcode 61, which starts the snow,
+  appears only once, on the winning path of chapter 15 (0x084A3E98; after
+  the battle), and opcode 62, which stops it, only once, at the start of
+  chapter 16 (0x084A6710). Between them (0x084A3E98–0x084A40D0 →
+  0x084A66D0–0x084A6710) there are only dialogue, faces, learning a
+  driving technique, a background change (opcode 11(17)) and fades; no
+  opcode 10 (screen mode change) and no opcode 70. The development "Snow"
+  (0x0851EE40 → 0x0851EF3C) also pairs opcodes 61 and 62.
 
 ### Main script locations
 
@@ -699,8 +800,10 @@ Status: Confirmed.
   driver code is at about 0x0863B000–0x0863D300, and its identifying constant
   0x68736D53 appears in 21 places at 0x0863B394–0x0863D248. The per-frame
   routine (SoundMain) is 0x0863B324. ARM code calls the veneers 0x0863DA28
-  (→ 0x0863C78D, start a song), 0x0863DA34 (→ 0x0863C871, stop) and
-  0x0863DA40 (→ 0x0863C1F1).
+  (→ 0x0863C78D, start a song = MPlayStart), 0x0863DA34 (→ 0x0863C871, stop
+  = m4aMPlayStop), 0x0863DA40 (→ 0x0863C1F1, m4aMPlayFadeOut), 0x0863DA4C
+  (→ 0x0863C201, m4aMPlayFadeOutTemporarily) and others (for the names of
+  the parts, see [Sound driver part names](#sound-driver-part-names)).
 - Song table 0x080005A4: addresses of 12 songs (u32; songs 0 and 2 have no
   address). It is inside the ARM code and followed directly by code.
 
@@ -712,9 +815,28 @@ Status: Confirmed.
 | 0x080004E0 (r0 = song) | The same as 0x0800055C (does not restart the same song), but **stops the BGM if r0 = 0** (0x08000528 → 0x0863DA34) | Script opcode 9 (stored at 0x030066DC and called by the script VM through r1) |
 | 0x080004D4 | Sets song = course (0x030047B8) + 3 and goes to 0x080004E0 | Only screen mode 4 (probably unused; Speculative) |
 | 0x080005D4 | Stops the BGM and sets the current song to −1 | Title (0x080A5318; before playing song 1), Link Error (0x0844F784) |
-| 0x08000A18 | Fades out the BGM (0x0863DA40 → 0x0863C1F0 → 0x0863BFB4, argument 2; probably m4a's MPlayFadeOut, Speculative) and sets the current song to 0 | "Start from the beginning" on the mode select (0x08555960, 0x085559D4, 0x08555EF4) |
-| 0x08000A80 (r1 = speed) | Fades out the BGM (0x0863DA4C → 0x0863C201; speed in r1) and sets the current song to 0 | Goal: after the win or loss sprite (0x080A4050 "Win" 0xFD7 / 0x080A40C8 "Lose" 0xFD6) has been shown for 300 frames, with speed 4 (0x080A40C0; created by the goal routine 0x08635124). Ending: 0x080A7E14 (speed 7), 0x080A80D8 (speed 6) |
-| 0x0863DAAC (→ 0x0863C18C) | Stops all four players | START during a battle (0x080A5054; before the pause sound), Free Battle result (0x08540B18; before song 9) |
+| 0x08000A18 | Fades out the BGM (0x0863DA40 → m4aMPlayFadeOut 0x0863C1F0 → MPlayFadeOut 0x0863BFB4, argument 2; stops all tracks when done) and sets the current song to 0 | "Start from the beginning" on the mode select (0x08555960, 0x085559D4, 0x08555EF4) |
+| 0x08000A80 (r1 = speed) | Fades out the BGM (0x0863DA4C → m4aMPlayFadeOutTemporarily 0x0863C200; speed in r1; pauses when done and keeps the track flags) and sets the current song to 0 | Goal: after the win or loss sprite (0x080A4050 "Win" 0xFD7 / 0x080A40C8 "Lose" 0xFD6) has been shown for 300 frames, with speed 4 (0x080A40C0; created by the goal routine 0x08635124. The fade-out actually happens only on Akina and Irohazaka; see "Music after the goal" in [Win and loss](race-mechanics.md#win-and-loss)). Ending: 0x080A7E14 (speed 7), 0x080A80D8 (speed 6) |
+| 0x0863DAAC (→ 0x0863C18C) | Stops all four players (m4aMPlayAllStop) | START during a battle (0x080A5054; before the pause sound), the result screen initialization 0x08540B10 (modes 23, 28, 33; 0x08540B18; before song 9) |
+
+- How the fade-out of 0x08000A80 proceeds. Confirmed (static analysis).
+  m4aMPlayFadeOutTemporarily stores fadeOC = fadeOI = speed and fadeOV =
+  0x101 (64 × 4 + the "temporary" flag 1) in the BGM player 0x03007B60. The
+  volume is lowered by FadeOutBody (0x0863C8B0), which MPlayMain
+  (0x0863B9C4) calls every time unless the player is paused. MPlayMain is
+  called inside SoundMain (0x0863B324), and the V-blank handler calls
+  SoundMain (0x0863DA70 → 0x0863C04C) at 0x08000E18 **every time** (even
+  when the main loop has not set the end-of-frame mark 0x030027A8). → The
+  sound fade advances once per V-blank, while sprites and the screen fade
+  (0x08028AC4) advance once per main frame. FadeOutBody decrements fadeOC;
+  at 0 it resets it to fadeOI, lowers fadeOV by 0x10 and sets the track's
+  volX (track +0x13) = fadeOV ÷ 4. With speed 4 that is one step every 4
+  V-blanks; from 0x101 in steps of 0x10, step 16 (the 64th V-blank) gives
+  fadeOV = 1 and volume 0, and step 17 (the 68th) goes to 0 or below, which
+  stops the track sounds and pauses the player (adds 0x80000000 to the
+  status; the "temporary" flag keeps the track flags). MPlayStart
+  (0x0863C78C) clears fadeOI, so playing the next song before that ends the
+  fade there.
 
 - **The "stop" of script opcode 9 does not reset the current song to 0**:
   0x08000534– is `ldr r1,=0x030027B4; mov r0,#0; ldr r0,[r1]`; the `str` that
@@ -740,25 +862,31 @@ Status: Confirmed.
 | 3–6 | 0x080A5200 (battle setup 0x080A51A8; modes 1, 24, 25) | – | Course music (Akina, Myogi, Akagi, Irohazaka) |
 | 7 | 0x08552FF0 (mode 8, mode select), 0x08026F2C (mode 13, Option), 0x080AF920 (mode 39, Free Battle save slot choice; only for 39), 0x0854D4F0 (mode 19, Free Battle car selection), 0x080AAB94 (mode 18, course selection), 0x0844E654 (mode 21, Link), 0x0854DD88 (mode 20, car selection set C), 0x080AD5D8 (mode 26, Link battle course selection) | – | Menus outside the story. Being the same song, it continues across screens without restarting |
 | 8 | – | 22 places | Daytime routine (below) |
-| 9 | 0x08540B20 (mode 28, Free Battle result screen) | 27 places | Meeting the rival on the pass at night (below) |
+| 9 | 0x08540B20 (inside the result screen initialization 0x08540B10; result screens of mode 23 story, 28 Free Battle and 33 Link battle) | 27 places | Meeting the rival on the pass at night (below), result screens |
 | 10 | 0x080A5698 (mode 9, GAME OVER) | 49 places | After a battle (below) |
 | 11 | 0x0854E658 (mode 36, garage) | 1 place (chapter 19, 0x084B1728) | Garage |
 
-- The story car selection (mode 5), name entry (7), chapter map (3), story
-  result screen (23), shop (31), phone (15), custom (16), driving techniques
-  (17) and others do not change the song (the previous song continues).
-- The course music of a battle fades out 300 frames after the "Win" / "Lose"
-  display at the goal. Then there is silence until the script plays song 10
-  with opcode 9(10) (the fade-out sets the current song to 0, so song 10
-  always plays). Whether the result screen (23) comes before or after the
-  fade-out is Not investigated.
+- The story car selection (mode 5), name entry (7), chapter map (3), shop
+  (31), phone (15), custom (16), driving techniques (17) and others do not
+  change the song (the previous song continues).
+- After a battle. Confirmed (static analysis). Not confirmed in an emulator.
+  On Akina and Irohazaka, the course music fades out 300 frames after the
+  "Win" / "Lose" display at the goal, and the game moves to the result
+  screen right after the volume reaches 0 (in the same V-blank in which the
+  screen becomes fully black). On Myogi and Akagi, the game moves to the
+  result screen before the fade-out starts, and the course music stops
+  there without a fade (see "Music after the goal" in
+  [Win and loss](race-mechanics.md#win-and-loss)). At the start of the
+  result screen (23), 0x08540B10 stops all players and plays song 9; back in
+  the script, opcode 9(10) plays song 10 (the current song is song 9, so it
+  plays).
 
 ### How the script uses the songs
 
 Every chapter of the story script uses the songs in the same pattern:
 **start of the chapter (daytime routine) = song 8 → meeting the rival on the
 pass at night (before the battle) = song 9 → battle (course music 3–6) →
-after the battle (win or loss) = song 10**. The garage time uses song 11. The
+result screen = song 9 → after the battle (win or loss) = song 10**. The garage time uses song 11. The
 mood of the songs (bright, dark and so on) has not been checked by ear (Not
 investigated).
 
@@ -804,12 +932,32 @@ investigated).
   beat him for sure...!)"), just before the garage time (0x084B1728 → opcode
   25 → opcode 10(29)). The garage (mode 36) also uses song 11, so it simply
   continues.
-- Chapters with no opcode 9 at the start: chapter 16 (the snow narration; it
-  continues from after the battle of chapter 15, so song 10 probably
-  continues, Speculative) and chapter 21 (Shingo's call; registered as a
-  challenge script with opcode 25 and started during the garage time, so song
-  11 probably continues, Speculative). Chapters 10 and 14 have no place
-  where the chapter number is set.
+- Chapters with no opcode 9 at the start. Confirmed (static analysis):
+  - **Chapter 16 plays song 10.** In normal play, chapter 16 (0x084A66D0) is
+    entered only by the last jump (0x084A40D0) of the path where Keisuke is
+    beaten in chapter 15 (otherwise only through the part selection of the
+    development menu). That path goes opcode 9(10) after the battle
+    (0x084A3E64) → snow → dialogue → chapter 16, with no opcode 9 and no
+    screen mode change (opcode 10) in between. Chapter 16 has none either,
+    so song 10 continues until opcode 9(8) at the start of chapter 17
+    (0x084A7040).
+  - **Chapter 21 depends on the result of the race with Sudo in chapter
+    19.** Chapter 21 (0x084BAD78; only the call from Shingo) is set as
+    Shingo's challenge script with opcode 25 after the race with Sudo in
+    chapter 19 (only at 0x084B14F4 for a win and 0x084B173C for a loss) and
+    runs with the challenge call at the start of the next garage time (mode
+    29). Mode 29 and the challenge call screen (0x08540D28–0x08542700) do not
+    change the song (no calls to the routines that play or stop music; the
+    ringing is sound effect 7 on player 1, and stopping it with 0x08000614
+    touches only players 1–3, not the BGM player). After a win against
+    Sudo: opcode 9(10) (0x084B1328) → … → opcode 25 → opcode 10(29), so
+    chapter 21 plays song 10. After a loss: opcode 9(10) (0x084B1528) → … →
+    opcode 9(11) (0x084B1728) → opcode 25 → opcode 10(29), so chapter 21
+    plays song 11. Either way, after chapter 21 ends (opcode 26), the garage
+    (mode 36) plays song 11 (0x0854E658). The chapter number 21 lasts only
+    for that garage time; the winning path goes on to chapter 22 and the
+    losing path to chapter 20, and the chapter number is set again.
+  - Chapters 10 and 14 have no place where the chapter number is set.
 
 ### Song data
 
@@ -870,11 +1018,11 @@ them. They have not been checked by ear.
 | 1 | 1 | 101 | 42 places in ARM (mostly right after checking the D-pad, L, R or SELECT), the menus of opcodes 12 and 14 (0x0862ADC0), the chapter map (0x0862DA04), the battle command cursor (0x0862E8D4, 0x0862E914) | Cursor movement |
 | 2 | 1 | 102 | 51 places in ARM (mostly right after checking A or START), confirming in menus and on the chapter map, confirming a battle command (0x0862583E and 5 others) | Confirm |
 | 3 | 1 | 103 | 55 places in ARM (mostly right after checking B), SAVE/LOAD when there is no data | Cancel (also used when something cannot be chosen) |
-| 4 | 3 | 110 | 0x080AF228, 0x080AF2F0 | Start countdown (sprites 0xFF3 "3", 0xFF2 "2", 0xFF1 "1"; checked by rendering). The sprite 0x080AF16C driven by the animation of record type 0x01 |
+| 4 | 3 | 110 | 0x080AF228, 0x080AF2F0 | Start countdown (sprites 0xFF5 "5" to 0xFF1 "1"; checked by rendering). The sprite 0x080AF16C driven by the animation of record type 0x01 (see [Start sequence](race-mechanics.md#start-sequence)) |
 | 7 | 1 | 107 | Challenge call screen (0x08541E48), script opcode 8 (4 places) | Phone ringing |
 | 8 | 1 | 108 | Sprite of the phone (screen mode 15) (played at 0x08098638, stopped at 0x080986F0) | A looping sound. Probably the sound while waiting for the other person to answer a call (Speculative) |
 | 9 | 1 | 109 | Challenge call screen (0x0854200C), script opcode 8 (11 places) | Picking up or hanging up the phone |
-| 10 | 3 | 111 | 0x080AF30C (when the countdown reaches −1; 0x03004890 = 1) | End of the countdown (probably the sound of "GO", 0xFF0; Speculative) |
+| 10 | 3 | 111 | 0x080AF30C (when the countdown counter reaches 0; 0x03004890 = 1) | End of the countdown. Played when "GO" (sprite 0xFF0; checked by rendering) is shown. Confirmed (static analysis) |
 | 11–15 | 2 | 41–45 | When dialogue text appears (0x0862A88C; table 0x0863E6C0[person] by the speaker 0x030068A4; person 16 (narration) plays nothing) | **The speaker's voice (voice SE).** 11: Itsuki; 12: the main character, Iketani, Keisuke, Kenji, Nakazato, Ryosuke, Shingo, Takumi and Bunta; 13: the manager, Kyoichi and Seiji; 14: Mako and Natsuki; 15: Sayuki (the 17th entry of the table is also 15). The waveform pitch is about 260 Hz for 11–13, about 1,310 Hz for 14 and about 880 Hz for 15 (the two women are higher) |
 | 16 | 1 | 46 | Opcode 24 (got a cell phone number; 0x0862B4A0), result screen (0x0853FFA4; together with sprite 0xFE5 "Level Up !!"; checked by rendering) | Got something / level up |
 | 18 | 1 | 48 | Opcode 50 (add points; 0x0862BCDC), result screen (0x0853FF3C) | Points |
@@ -936,9 +1084,124 @@ Status: Confirmed.
   followed by the waveform. The only header types are 0x00000000 and
   0x40000000 (loop).
 - Song and sound effect data (tracks and headers) is at
-  0x087538AC–0x08759CF3. A table of [song header address, player number] ×
-  88 is at 0x08648B38–0x08648DF7 (read by the sound driver at 0x0863C080 and
-  elsewhere; unused numbers point to 0x08648DF8 = an empty song).
+  0x087538AC–0x08759CF3.
+- **0x08648B38–0x08648DF7 is m4a's song table (gSongTable), and the game
+  does not use it.** Confirmed (static analysis).
+  - Layout: [song header address, player number (u16), another u16] × 88 (8
+    bytes each), the same as m4a's Song (header, ms, me); me always equals
+    ms (0 or 1). The 33 empty entries point to 0x08648DF8 (8 zero bytes = an
+    empty song with 0 tracks).
+  - Only the five m4a functions that play by song number read it:
+    0x0863C058 (m4aSongNumStart), 0x0863C084 (m4aSongNumStartOrChange),
+    0x0863C0D0 (m4aSongNumStartOrContinue), 0x0863C124 (m4aSongNumStop) and
+    0x0863C158 (m4aSongNumContinue). Each indexes it by number × 8 and the
+    player table 0x08648B08 (gMPlayTable) by ms × 12. **Nothing calls these
+    five or holds their addresses** (no Thumb `bl`, none of the ARM veneers
+    0x0863DA1C–0x0863DAC0, no address value in the ROM) → the table is read
+    neither in normal play nor on the development screens. The game takes
+    the song header addresses and players from its own tables (in ARM code:
+    0x080005A4 = 12 songs, 0x08000758 = 88 sound effects) and calls the
+    veneer 0x0863DA28 → MPlayStart 0x0863C78C directly.
+  - Relation of the contents: the 55 non-empty entries are exactly the 10
+    songs of the song table 0x080005A4 plus the 45 entries of the sound
+    effect table 0x08000758 (the same addresses; no other songs and none
+    missing). Numbering and players differ. Songs keep their numbers (1,
+    3–11) with ms = 0 (the BGM player 0x03007B60; 0 and 2 are empty). For
+    sound effects, the number in this table = the sound effect number + 20
+    (1–19 → 21–39), + 8 (32–40 → 40–48), + 2 (48–75 → 50–77) or the same
+    (81, 82, 85–87), and ms is always 1 (player 1). The game's own sound
+    effect table uses player 2 for the voice SE (11–15) and player 3 for 4,
+    10 and 39.
+  - → Probably the table was output together with the song data by the
+    sound data tool (MusicPlayer2000), and the game kept a separate table on
+    the ARM side with different numbering and players (Speculative: how it
+    came about).
+
+### Sound driver part names
+
+Status: Confirmed (static analysis).
+
+- The names below were confirmed by comparing the order of functions, the
+  shape of the code, the offsets in structs, the constants and the contents
+  of the tables with the public m4a decompilation (pret/pokeemerald:
+  src/m4a.c, include/gba/m4a_internal.h, src/m4a_tables.c). The names are
+  those of pokeemerald (functions beginning with m4a are the public SDK
+  names; the others include names given by the decompilation).
+- Order of functions (the same as m4a.c): 0x0863BF30 MidiKeyToFreq (pitch
+  table 0x08648114, frequency table 0x086481C8; capped at key 178) →
+  0x0863BF94 an empty function (only `bx lr`; UnusedDummyFunc) →
+  0x0863BF98 MPlayContinue → 0x0863BFB4 MPlayFadeOut → 0x0863BFD4
+  m4aSoundInit → 0x0863C04C m4aSoundMain → 0x0863C058–0x0863C158 the five
+  song number functions → 0x0863C18C m4aMPlayAllStop → 0x0863C1B8
+  m4aMPlayContinue → 0x0863C1C4 m4aMPlayAllContinue → 0x0863C1F0
+  m4aMPlayFadeOut → 0x0863C200 m4aMPlayFadeOutTemporarily → 0x0863C220
+  m4aMPlayFadeIn (fadeOV = 2, unpauses; never called) → 0x0863C248
+  m4aMPlayImmInit → 0x0863C290 MPlayExtender → 0x0863C3AC ClearChain →
+  0x0863C3C0 Clear64byte → 0x0863C3D4 SoundInit → 0x0863C4CC SampleFreqSet
+  → 0x0863C570 m4aSoundMode … 0x0863C714 MPlayOpen → 0x0863C78C MPlayStart
+  → 0x0863C870 m4aMPlayStop → 0x0863C8B0 FadeOutBody → 0x0863C978
+  TrkVolPitSet. SoundMain is 0x0863B324, MPlayMain 0x0863B9C4 and
+  m4aSoundVSync 0x0863B978.
+- MPlayFadeOut (0x0863BFB4): if ident (+0x34) is 0x68736D53, it sets fadeOC
+  (+0x26) = fadeOI (+0x24) = speed and fadeOV (+0x28) = 0x100 (64 << 2).
+  When done, it clears the flags of all tracks and sets the status to
+  0x80000000 (paused) = stops. The path of 0x08000A18 (0x0863DA40 →
+  0x0863C1F0 → 0x0863BFB4) is this one. The path of 0x08000A80 (0x0863DA4C
+  → 0x0863C200) is m4aMPlayFadeOutTemporarily (fadeOV = 0x101).
+- m4aSoundInit (0x0863BFD4): copies SoundMain (0x0863B3A8 → 0x03005B30) →
+  SoundInit(0x03006A20) → MPlayExtender(0x03007A60) →
+  m4aSoundMode(0x0093D700) → for the four entries of the player table
+  0x08648B08: MPlayOpen, +0x0B (unk_B) = table +0x0A, +0x18 (memAccArea) =
+  0x03007C20.
+- SoundInit (0x0863C3D4): sets DMA1 and DMA2 to FIFO A and B (sources at
+  work area +0x350 and +0x980 = the PCM buffers: after 12 channels × 0x40,
+  1584 bytes each), stores the work area address at 0x03007FF0, clears
+  0xFB0 bytes, sets maxChans 8, masterVolume 15 and others, copies the jump
+  table (0x0863B7B4), calls SampleFreqSet(0x40000) and sets ident.
+- MPlayExtender (0x0863C290; the four CGB channels gCgbChans 0x03007A60):
+  writes SOUNDCNT_X = 0x8F, SOUNDCNT_L = 0, NR12/22/42 = 8, NR14/24/44 =
+  0x80, NR30 = 0, NR50 = 0x77, stores the channels at work area +0x1C
+  (cgbChans), clears 0x40 × 4 bytes and sets +1 (type) = 1–4 and +0x1C
+  (panMask) = 0x11, 0x22, 0x44, 0x88. It replaces nine jump table entries:
+  [8] ply_memacc 0x0863D24D, [17] ply_lfos 0x0863BF09, [19] ply_mod
+  0x0863BF1D, [28] ply_xcmd 0x0863D3A5, [29] ply_endtie 0x0863BEA1, [30]
+  SampleFreqSet 0x0863C4CD, [31] TrackStop 0x0863BC2D, [32] FadeOutBody
+  0x0863C8B1, [33] TrkVolPitSet 0x0863C979. The order of the source jump
+  table 0x08648084 (36 entries; gMPlayJumpTableTemplate) is also the same
+  (ply_fine of [0] also appears at 5–8, 21, 22, 24–26 and 28).
+- memAccArea (gMPlayMemAccArea 0x03007C20, size 0x10): used only by
+  ply_memacc (0x0863D24C; jump table [8]), which reads and writes the
+  address at +0x18 plus an argument.
+- xcmd table (gXcmdTable 0x0864832C): ply_xcmd (0x0863D3A4; jump table
+  [28]) calls the entry numbered by the next byte. 12 entries: [0] = [3] =
+  0x0863D3C5 (ply_xxx: calls jump table [0] = ply_fine), [10] (0x0863D49D)
+  stores the next byte in track +0x26 (tone.length) and [11] (0x0863D4B1)
+  in +0x27 (tone.pan_sweep) = ply_xleng, ply_xswee.
+- Tables (0x08648114–0x0864835B, packed in this order): gScaleTable 180,
+  gFreqTable 12, gPcmSamplesPerVBlankTable 12 (96–704), gCgbScaleTable 132,
+  gCgbFreqTable 12 (−2004 to −1062), gNoiseTable 60, gCgb3Vol 16,
+  gClockTable 49 (+ 3 zero bytes), gXcmdTable 12. The same order and values
+  as m4a_tables.c.
+- Structs: MusicPlayerInfo (0x40; +0x18 memAccArea, +0x24–+0x28 fadeOI,
+  fadeOC, fadeOV, +0x2C tracks, +0x34 ident), track (0x50; +0x13 volX,
+  +0x24 tone, +0x40 cmdPtr), CgbChannel (0x40), SoundInfo (0xFB0 = 0x350 +
+  1584 × 2; +0x1C cgbChans, +0x20 MPlayMainHead, +0x34 jump table), Song
+  (8), MusicPlayer (12). Constants FADE_IN = 2, TEMPORARY_FADE = 1,
+  FADE_VOL_SHIFT = 2, pause 0x80000000.
+- RAM names: 0x03005B30 copy of SoundMainRAM, 0x03006A20 gSoundInfo,
+  0x030079D0 gMPlayJumpTable, 0x03007A60 gCgbChans, 0x03007B60, 0x03007BA0,
+  0x03007BE0, 0x03007C30 music players (MusicPlayerInfo), 0x03007C20
+  gMPlayMemAccArea, 0x03007FF0 SOUND_INFO_PTR (see [ram-map.md](ram-map.md)).
+  ROM: 0x08648084 gMPlayJumpTableTemplate, 0x08648B08 gMPlayTable,
+  0x08648B38 gSongTable.
+- Differences from pokeemerald (apparently an older version; they do not
+  affect the names): MPlayContinue, MPlayFadeOut and others have no ident
+  lock (adding 1 to ident and restoring it at the end); the xcmd table has
+  12 entries (pokeemerald has 14, with ply_xwait and ply_xcmd_0D); there is
+  no gDeltaEncodingTable (16 bytes) between the source jump table and
+  gScaleTable; the copy of SoundMain is 0x400 bytes (0x800 in pokeemerald);
+  there is no music player for Pokémon cries. The value given to
+  m4aSoundMode is a per-game setting.
 
 ### Instrument number assignment
 
